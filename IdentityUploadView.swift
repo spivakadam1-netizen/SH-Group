@@ -279,16 +279,25 @@ private enum IdentityUploadError: LocalizedError {
         }
 
         let message = error.localizedDescription.lowercased()
-        if message.contains("does not exist") {
+        if message.contains("does not exist") || message.contains("object") && message.contains("not exist") {
             return "ההעלאה לשרת נכשלה. ודא שיש חיבור אינטרנט ונסה שוב."
         }
-        if message.contains("permission") || message.contains("unauthorized") {
+        if message.contains("permission") || message.contains("unauthorized") || message.contains("forbidden") {
             return "אין הרשאה להעלות קובץ. התחבר מחדש ונסה שוב."
         }
-        if message.contains("unauthenticated") {
+        if message.contains("unauthenticated") || message.contains("not signed in") {
             return "יש להתחבר מחדש לפני שליחת המסמך."
         }
-        return error.localizedDescription
+        if message.contains("network") || message.contains("internet") || message.contains("offline") {
+            return "אין חיבור לרשת. בדוק אינטרנט ונסה שוב."
+        }
+        if message.contains("timeout") || message.contains("timed out") {
+            return "החיבור לשרת נמשך יותר מדי. נסה שוב."
+        }
+        if message.contains("cancel") {
+            return "ההעלאה בוטלה. נסה שוב."
+        }
+        return "שגיאה בהעלאה. נסה שוב או בחר תמונה אחרת."
     }
 
     var errorDescription: String? {

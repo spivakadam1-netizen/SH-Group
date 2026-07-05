@@ -22,9 +22,12 @@
 5. [מאושר] SOS — מיקום שעה + התראה לעיר + Google Maps + Waze
 
 ### סטטוס
-- **עובד על:** תיקון קריסות כניסה + race conditions (FriendsViews, AppLocationManager, push)
-- **הושלם:** תיקוני threading/race ב-FriendsViews, AppLocationManager delegate, AppPushNotificationManager MainActor
-- **חסום:** GitHub remote — ממתין ל-push
+- **מחזור אחרון:** ✅ **הושלם** (2026-07-05)
+  - תיקוני threading/race ב-FriendsViews, AppLocationManager delegate, AppPushNotificationManager MainActor
+  - הודעות שגיאה בעברית במסך העלאת ת.ז. (`IdentityUploadView`)
+  - הוראות עבודה בעברית ל-3 הסוכנים (`agents/`)
+- **הבא בתור:** אימות על iPhone — האם קריסת הכניסה עדיין קורית
+- **חסום להפעלה בענן:** GitHub remote — ממתין ל-push (חובה לסוכנים ב-Cursor)
 - **עודכן:** 2026-07-05
 
 ---
@@ -40,6 +43,7 @@
 ### סטטוס
 - **מדינות שנבדקו:** —
 - **ממתין לאישור פנייה:** לא
+- **הוראות בעברית:** `agents/sokhen-2-rashuyot-chok.md`
 - **עודכן:** —
 
 ---
@@ -58,4 +62,5 @@
 - **שלב:** ממתין — סוכן 1 מתקן קריסות קודם
 - **התקדמות:** —
 - **ממצאי אבטחה:** —
+- **הוראות בעברית:** `agents/sokhen-3-chaver-naalam-avtacha.md`
 - **עודכן:** —
