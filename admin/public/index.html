@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ישראלה — אישור משתמשים</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>ישראלה</h1>
+      <p>פורטל מפעיל — אישור תעודות זהות</p>
+    </header>
+
+    <section id="login-section" class="card">
+      <h2>כניסה מאובטחת</h2>
+      <p>הכניסה זמינה רק לחשבון Google שהוגדר כמפעיל מורשה.</p>
+      <button id="google-login-button" type="button">כניסה עם Google</button>
+      <p id="login-error" class="error hidden"></p>
+    </section>
+
+    <section id="reviews-section" class="hidden">
+      <div class="toolbar">
+        <h2>ממתינים לאישור</h2>
+        <button id="refresh-button" type="button">רענון</button>
+        <button id="logout-button" type="button" class="secondary">יציאה</button>
+      </div>
+      <p id="reviews-status" class="status"></p>
+      <div id="reviews-list"></div>
+    </section>
+  </main>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

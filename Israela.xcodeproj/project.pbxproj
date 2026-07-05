@@ -1,0 +1,523 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B29B4CD92FD04387005DA3C9 /* RegistrationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B29B4CD82FD04385005DA3C9 /* RegistrationView.swift */; };
+		B29B4CDD2FD04471005DA3C9 /* IdentityUploadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B29B4CDC2FD0446F005DA3C9 /* IdentityUploadView.swift */; };
+		B2IMG012FF500000C4C6F4 /* IdentityImageProcessing.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2IMG022FF500000C4C6F4 /* IdentityImageProcessing.swift */; };
+		B29B4CE52FD045DD005DA3C9 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B29B4CE42FD045DD005DA3C9 /* HomeView.swift */; };
+		B29B4CE72FD05CE3005DA3C9 /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B29B4CE62FD05CDB005DA3C9 /* ProfileView.swift */; };
+		B2ADF08B2FD4507800C4C6F4 /* IsraelaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2ADF08A2FD4507600C4C6F4 /* IsraelaApp.swift */; };
+		B2ADMIN12FF100000C4C6F4 /* AdminApprovalsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2ADMIN22FF100000C4C6F4 /* AdminApprovalsView.swift */; };
+		B2ASSET02FD6000000C4C6F4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B2ASSET12FD6000000C4C6F4 /* Assets.xcassets */; };
+		B2AUTH012FF400000C4C6F4 /* AuthWelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2AUTH022FF400000C4C6F4 /* AuthWelcomeView.swift */; };
+		B2AVAL012FF400000C4C6F4 /* AuthValidation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2AVAL022FF400000C4C6F4 /* AuthValidation.swift */; };
+		B2CONT012FF200000C4C6F4 /* ContactsPermissionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2CONT022FF200000C4C6F4 /* ContactsPermissionManager.swift */; };
+		B2CONT032FF200000C4C6F4 /* ContactsPermissionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2CONT042FF200000C4C6F4 /* ContactsPermissionView.swift */; };
+		B2FIREA02FD5000000C4C6F4 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = B2FIREA12FD5000000C4C6F4 /* FirebaseAuth */; };
+		B2FIREC02FD5000000C4C6F4 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = B2FIREC12FD5000000C4C6F4 /* FirebaseCore */; };
+		B2FIREF02FD5000000C4C6F4 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = B2FIREF12FD5000000C4C6F4 /* FirebaseFirestore */; };
+		B2FIREFN2FD5000000C4C6F4 /* FirebaseFunctions in Frameworks */ = {isa = PBXBuildFile; productRef = B2FIREFN12FD5000000C4C6F4 /* FirebaseFunctions */; };
+		B2FIREM02FD5000000C4C6F4 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = B2FIREM12FD5000000C4C6F4 /* FirebaseMessaging */; };
+		B2FIRES02FD5000000C4C6F4 /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = B2FIRES12FD5000000C4C6F4 /* FirebaseStorage */; };
+		B2FRND012FF300000C4C6F4 /* FriendsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2FRND022FF300000C4C6F4 /* FriendsViews.swift */; };
+		B2GOOG012FEA00000C4C6F4 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = B2GOOG022FEA00000C4C6F4 /* GoogleService-Info.plist */; };
+		B2LOC0012FD7000000C4C6F4 /* AppLocationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2LOC0022FD7000000C4C6F4 /* AppLocationManager.swift */; };
+		B2LOGIN012FF400000C4C6F4 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2LOGIN022FF400000C4C6F4 /* LoginView.swift */; };
+		B2LOGO012FE900000C4C6F4 /* LogoMarkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2LOGO022FE900000C4C6F4 /* LogoMarkView.swift */; };
+		B2MAP0012FD8000000C4C6F4 /* PeopleMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2MAP0022FD8000000C4C6F4 /* PeopleMapView.swift */; };
+		B2PHONE012FF400000C4C6F4 /* PhoneAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2PHONE022FF400000C4C6F4 /* PhoneAuthService.swift */; };
+		B2PHVER12FF400000C4C6F4 /* PhoneVerificationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2PHVER22FF400000C4C6F4 /* PhoneVerificationView.swift */; };
+		B2PUSH012FF000000C4C6F4 /* AppPushNotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2PUSH022FF000000C4C6F4 /* AppPushNotificationManager.swift */; };
+		B2ONBD012FF600000C4C6F4 /* OnboardingPermissionsFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2ONBD022FF600000C4C6F4 /* OnboardingPermissionsFlowView.swift */; };
+		B2USER012FF100000C4C6F4 /* UserAccountService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2USER022FF100000C4C6F4 /* UserAccountService.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		B29B4CD72FD0300A005DA3C9 /* Israela.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Israela.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B29B4CD82FD04385005DA3C9 /* RegistrationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegistrationView.swift; sourceTree = "<group>"; };
+		B29B4CDC2FD0446F005DA3C9 /* IdentityUploadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdentityUploadView.swift; sourceTree = "<group>"; };
+		B2IMG022FF500000C4C6F4 /* IdentityImageProcessing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdentityImageProcessing.swift; sourceTree = "<group>"; };
+		B29B4CE42FD045DD005DA3C9 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		B29B4CE62FD05CDB005DA3C9 /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
+		B2ADF08A2FD4507600C4C6F4 /* IsraelaApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IsraelaApp.swift; sourceTree = "<group>"; };
+		B2ADMIN22FF100000C4C6F4 /* AdminApprovalsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminApprovalsView.swift; sourceTree = "<group>"; };
+		B2ASSET12FD6000000C4C6F4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B2AUTH022FF400000C4C6F4 /* AuthWelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthWelcomeView.swift; sourceTree = "<group>"; };
+		B2AVAL022FF400000C4C6F4 /* AuthValidation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthValidation.swift; sourceTree = "<group>"; };
+		B2CONT022FF200000C4C6F4 /* ContactsPermissionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactsPermissionManager.swift; sourceTree = "<group>"; };
+		B2CONT042FF200000C4C6F4 /* ContactsPermissionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactsPermissionView.swift; sourceTree = "<group>"; };
+		B2ENT022FF000000C4C6F4 /* Israela.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Israela.entitlements; sourceTree = "<group>"; };
+		B2FRND022FF300000C4C6F4 /* FriendsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendsViews.swift; sourceTree = "<group>"; };
+		B2GOOG022FEA00000C4C6F4 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
+		B2LOC0022FD7000000C4C6F4 /* AppLocationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLocationManager.swift; sourceTree = "<group>"; };
+		B2LOGIN022FF400000C4C6F4 /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
+		B2LOGO022FE900000C4C6F4 /* LogoMarkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogoMarkView.swift; sourceTree = "<group>"; };
+		B2MAP0022FD8000000C4C6F4 /* PeopleMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeopleMapView.swift; sourceTree = "<group>"; };
+		B2PHONE022FF400000C4C6F4 /* PhoneAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneAuthService.swift; sourceTree = "<group>"; };
+		B2PHVER22FF400000C4C6F4 /* PhoneVerificationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneVerificationView.swift; sourceTree = "<group>"; };
+		B2PUSH022FF000000C4C6F4 /* AppPushNotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPushNotificationManager.swift; sourceTree = "<group>"; };
+		B2ONBD022FF600000C4C6F4 /* OnboardingPermissionsFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingPermissionsFlowView.swift; sourceTree = "<group>"; };
+		B2USER022FF100000C4C6F4 /* UserAccountService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserAccountService.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		B2C4A5DE2FCF1CE60062464B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B2FIREA02FD5000000C4C6F4 /* FirebaseAuth in Frameworks */,
+				B2FIREC02FD5000000C4C6F4 /* FirebaseCore in Frameworks */,
+				B2FIREF02FD5000000C4C6F4 /* FirebaseFirestore in Frameworks */,
+				B2FIREFN2FD5000000C4C6F4 /* FirebaseFunctions in Frameworks */,
+				B2FIREM02FD5000000C4C6F4 /* FirebaseMessaging in Frameworks */,
+				B2FIRES02FD5000000C4C6F4 /* FirebaseStorage in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		B2C4A5D82FCF1CE60062464B = {
+			isa = PBXGroup;
+			children = (
+				B2ADF08A2FD4507600C4C6F4 /* IsraelaApp.swift */,
+				B2AVAL022FF400000C4C6F4 /* AuthValidation.swift */,
+				B2AUTH022FF400000C4C6F4 /* AuthWelcomeView.swift */,
+				B2ONBD022FF600000C4C6F4 /* OnboardingPermissionsFlowView.swift */,
+				B2LOGIN022FF400000C4C6F4 /* LoginView.swift */,
+				B2PHONE022FF400000C4C6F4 /* PhoneAuthService.swift */,
+				B2PHVER22FF400000C4C6F4 /* PhoneVerificationView.swift */,
+				B29B4CD82FD04385005DA3C9 /* RegistrationView.swift */,
+				B29B4CDC2FD0446F005DA3C9 /* IdentityUploadView.swift */,
+				B2IMG022FF500000C4C6F4 /* IdentityImageProcessing.swift */,
+				B29B4CE42FD045DD005DA3C9 /* HomeView.swift */,
+				B29B4CE62FD05CDB005DA3C9 /* ProfileView.swift */,
+				B2LOGO022FE900000C4C6F4 /* LogoMarkView.swift */,
+				B2LOC0022FD7000000C4C6F4 /* AppLocationManager.swift */,
+				B2PUSH022FF000000C4C6F4 /* AppPushNotificationManager.swift */,
+				B2MAP0022FD8000000C4C6F4 /* PeopleMapView.swift */,
+				B2USER022FF100000C4C6F4 /* UserAccountService.swift */,
+				B2ADMIN22FF100000C4C6F4 /* AdminApprovalsView.swift */,
+				B2CONT022FF200000C4C6F4 /* ContactsPermissionManager.swift */,
+				B2CONT042FF200000C4C6F4 /* ContactsPermissionView.swift */,
+				B2FRND022FF300000C4C6F4 /* FriendsViews.swift */,
+				B2ENT022FF000000C4C6F4 /* Israela.entitlements */,
+				B2GOOG022FEA00000C4C6F4 /* GoogleService-Info.plist */,
+				B2ASSET12FD6000000C4C6F4 /* Assets.xcassets */,
+				B29B4CD72FD0300A005DA3C9 /* Israela.app */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		B2C4A5E02FCF1CE60062464B /* Israela */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B2C4A5EC2FCF1CE60062464B /* Build configuration list for PBXNativeTarget "Israela" */;
+			buildPhases = (
+				B2C4A5DD2FCF1CE60062464B /* Sources */,
+				B2C4A5DE2FCF1CE60062464B /* Frameworks */,
+				B2C4A5DF2FCF1CE60062464B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Israela;
+			packageProductDependencies = (
+				B2FIREA12FD5000000C4C6F4 /* FirebaseAuth */,
+				B2FIREC12FD5000000C4C6F4 /* FirebaseCore */,
+				B2FIREF12FD5000000C4C6F4 /* FirebaseFirestore */,
+				B2FIREFN12FD5000000C4C6F4 /* FirebaseFunctions */,
+				B2FIREM12FD5000000C4C6F4 /* FirebaseMessaging */,
+				B2FIRES12FD5000000C4C6F4 /* FirebaseStorage */,
+			);
+			productName = "ישראלה";
+			productReference = B29B4CD72FD0300A005DA3C9 /* Israela.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B2C4A5D92FCF1CE60062464B /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2650;
+				LastUpgradeCheck = 2660;
+				TargetAttributes = {
+					B2C4A5E02FCF1CE60062464B = {
+						CreatedOnToolsVersion = 26.5;
+						LastSwiftMigration = 2650;
+						SystemCapabilities = {
+							com.apple.BackgroundModes = {
+								enabled = 1;
+							};
+							com.apple.Push = {
+								enabled = 1;
+							};
+						};
+					};
+				};
+			};
+			buildConfigurationList = B2C4A5DC2FCF1CE60062464B /* Build configuration list for PBXProject "Israela" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = B2C4A5D82FCF1CE60062464B;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				B2E29DFA2FD19E8800472E2D /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = B2C4A5D82FCF1CE60062464B;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				B2C4A5E02FCF1CE60062464B /* Israela */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		B2C4A5DF2FCF1CE60062464B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B2ASSET02FD6000000C4C6F4 /* Assets.xcassets in Resources */,
+				B2GOOG012FEA00000C4C6F4 /* GoogleService-Info.plist in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		B2C4A5DD2FCF1CE60062464B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B2ADF08B2FD4507800C4C6F4 /* IsraelaApp.swift in Sources */,
+				B2AVAL012FF400000C4C6F4 /* AuthValidation.swift in Sources */,
+				B2AUTH012FF400000C4C6F4 /* AuthWelcomeView.swift in Sources */,
+				B2LOGIN012FF400000C4C6F4 /* LoginView.swift in Sources */,
+				B2PHONE012FF400000C4C6F4 /* PhoneAuthService.swift in Sources */,
+				B2PHVER12FF400000C4C6F4 /* PhoneVerificationView.swift in Sources */,
+				B29B4CD92FD04387005DA3C9 /* RegistrationView.swift in Sources */,
+				B29B4CE52FD045DD005DA3C9 /* HomeView.swift in Sources */,
+				B29B4CE72FD05CE3005DA3C9 /* ProfileView.swift in Sources */,
+				B2LOGO012FE900000C4C6F4 /* LogoMarkView.swift in Sources */,
+				B29B4CDD2FD04471005DA3C9 /* IdentityUploadView.swift in Sources */,
+				B2IMG012FF500000C4C6F4 /* IdentityImageProcessing.swift in Sources */,
+				B2LOC0012FD7000000C4C6F4 /* AppLocationManager.swift in Sources */,
+				B2PUSH012FF000000C4C6F4 /* AppPushNotificationManager.swift in Sources */,
+				B2MAP0012FD8000000C4C6F4 /* PeopleMapView.swift in Sources */,
+				B2ONBD012FF600000C4C6F4 /* OnboardingPermissionsFlowView.swift in Sources */,
+				B2USER012FF100000C4C6F4 /* UserAccountService.swift in Sources */,
+				B2ADMIN12FF100000C4C6F4 /* AdminApprovalsView.swift in Sources */,
+				B2CONT012FF200000C4C6F4 /* ContactsPermissionManager.swift in Sources */,
+				B2CONT032FF200000C4C6F4 /* ContactsPermissionView.swift in Sources */,
+				B2FRND012FF300000C4C6F4 /* FriendsViews.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		B2C4A5EA2FCF1CE60062464B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		B2C4A5EB2FCF1CE60062464B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		B2C4A5ED2FCF1CE60062464B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = Israela.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = 6G56GX3LA8;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_FirebaseAppDelegateProxyEnabled = NO;
+				INFOPLIST_KEY_NSContactsUsageDescription = "ישראלה מבקשת גישה לאנשי הקשר כדי למצוא חברים שכבר משתמשים באפליקציה.";
+				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "ישראלה דורשת מיקום תמידי כדי לשלוח ולקבל קריאות SOS לפי אזור גם כשהאפליקציה לא פתוחה.";
+				INFOPLIST_KEY_NSLocationAlwaysUsageDescription = "ישראלה דורשת מיקום תמידי כדי לשלוח ולקבל קריאות SOS לפי אזור גם כשהאפליקציה לא פתוחה.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "ישראלה משתמשת במיקום רק כדי לזהות אזור כללי, אבל המשך שימוש באפליקציה דורש אישור מיקום תמידי.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "ישראלה צריכה גישה לתמונות כדי להעלות תעודת זהות או דרכון לאימות.";
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphoneos*]" = UIStatusBarStyleDefault;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.adamspivak.israela;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SDKROOT = auto;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "ישראלה-Bridging-Header.h";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		B2C4A5EE2FCF1CE60062464B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = Israela.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = 6G56GX3LA8;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_FirebaseAppDelegateProxyEnabled = NO;
+				INFOPLIST_KEY_NSContactsUsageDescription = "ישראלה מבקשת גישה לאנשי הקשר כדי למצוא חברים שכבר משתמשים באפליקציה.";
+				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "ישראלה דורשת מיקום תמידי כדי לשלוח ולקבל קריאות SOS לפי אזור גם כשהאפליקציה לא פתוחה.";
+				INFOPLIST_KEY_NSLocationAlwaysUsageDescription = "ישראלה דורשת מיקום תמידי כדי לשלוח ולקבל קריאות SOS לפי אזור גם כשהאפליקציה לא פתוחה.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "ישראלה משתמשת במיקום רק כדי לזהות אזור כללי, אבל המשך שימוש באפליקציה דורש אישור מיקום תמידי.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "ישראלה צריכה גישה לתמונות כדי להעלות תעודת זהות או דרכון לאימות.";
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphoneos*]" = UIStatusBarStyleDefault;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.adamspivak.israela;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "ישראלה-Bridging-Header.h";
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		B2C4A5DC2FCF1CE60062464B /* Build configuration list for PBXProject "Israela" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B2C4A5EA2FCF1CE60062464B /* Debug */,
+				B2C4A5EB2FCF1CE60062464B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B2C4A5EC2FCF1CE60062464B /* Build configuration list for PBXNativeTarget "Israela" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B2C4A5ED2FCF1CE60062464B /* Debug */,
+				B2C4A5EE2FCF1CE60062464B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		B2E29DFA2FD19E8800472E2D /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 12.14.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		B2FIREA12FD5000000C4C6F4 /* FirebaseAuth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B2E29DFA2FD19E8800472E2D /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAuth;
+		};
+		B2FIREC12FD5000000C4C6F4 /* FirebaseCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B2E29DFA2FD19E8800472E2D /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCore;
+		};
+		B2FIREF12FD5000000C4C6F4 /* FirebaseFirestore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B2E29DFA2FD19E8800472E2D /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseFirestore;
+		};
+		B2FIREFN12FD5000000C4C6F4 /* FirebaseFunctions */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B2E29DFA2FD19E8800472E2D /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseFunctions;
+		};
+		B2FIREM12FD5000000C4C6F4 /* FirebaseMessaging */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B2E29DFA2FD19E8800472E2D /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseMessaging;
+		};
+		B2FIRES12FD5000000C4C6F4 /* FirebaseStorage */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B2E29DFA2FD19E8800472E2D /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseStorage;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = B2C4A5D92FCF1CE60062464B /* Project object */;
+}

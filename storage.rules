@@ -1,0 +1,27 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isOperator() {
+      return isSignedIn() && request.auth.token.operator == true;
+    }
+
+    match /identity/{userId}/{fileName} {
+      allow read: if isOwner(userId) || isOperator();
+      allow write: if isOwner(userId)
+        && fileName.matches('document.jpg')
+        && request.resource.size > 0
+        && request.resource.size < 900 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if isOperator();
+    }
+  }
+}

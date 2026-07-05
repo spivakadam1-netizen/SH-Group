@@ -1,0 +1,11 @@
+.DS_Store
+.derivedData/
+.firebase/
+*.xcuserstate
+xcuserdata/
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM

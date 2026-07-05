@@ -1,0 +1,102 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isOperator() {
+      return isSignedIn() && request.auth.token.operator == true;
+    }
+
+    function userDoc(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data;
+    }
+
+    function isApprovedUser() {
+      return isSignedIn()
+        && userDoc(request.auth.uid).identityVerificationStatus == 'approved'
+        && userDoc(request.auth.uid).canEnterApplication == true;
+    }
+
+    function protectedApprovalFields() {
+      return [
+        'canEnterApplication',
+        'identityVerificationStatus',
+        'identityApprovedAt',
+        'identityRejectedAt',
+        'identityReviewedAt',
+        'identityReviewedBy',
+        'simulatorDemoBypass',
+        'identityImageBase64',
+        'identityImageURL',
+        'identityDocumentSelected',
+        'identitySubmittedAt',
+        'identityImageContentType',
+        'identityImageStorage'
+      ];
+    }
+
+    function protectedIdentityFields() {
+      return [
+        'authPhoneNormalized',
+        'authEmailNormalized',
+        'userId',
+        'phoneVerified'
+      ];
+    }
+
+    function ownerCannotChangeProtectedFields() {
+      return !request.resource.data.diff(resource.data).affectedKeys()
+        .hasAny(protectedApprovalFields().concat(protectedIdentityFields()));
+    }
+
+    function validNewUser() {
+      return request.resource.data.identityVerificationStatus == 'notSubmitted'
+        && request.resource.data.canEnterApplication == false
+        && request.resource.data.phoneVerified == true
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.identityDocumentSelected == false;
+    }
+
+    function sosMatchesUserArea() {
+      let profile = userDoc(request.auth.uid);
+      let alertKey = resource.data.get('notificationTargetKey', '');
+      let userKey = profile.get('locationGroupKey', '');
+      return alertKey != '' && userKey != '' && alertKey == userKey;
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isOperator();
+      allow create: if isOwner(userId) && validNewUser();
+      allow update: if isOwner(userId) && ownerCannotChangeProtectedFields();
+      allow delete: if false;
+
+      match /movementHistory/{docId} {
+        allow read: if isOwner(userId) || isOperator();
+        allow create: if isOwner(userId);
+        allow update, delete: if false;
+      }
+    }
+
+    match /sosAlerts/{alertId} {
+      allow read: if isSignedIn() && (
+        resource.data.createdByUserId == request.auth.uid
+        || isOperator()
+        || (isApprovedUser() && sosMatchesUserArea())
+      );
+      allow create: if isApprovedUser()
+        && request.resource.data.createdByUserId == request.auth.uid
+        && request.resource.data.status == 'active'
+        && request.resource.data.requiresPush == true;
+      allow update: if isSignedIn()
+        && resource.data.createdByUserId == request.auth.uid;
+      allow delete: if false;
+    }
+  }
+}
