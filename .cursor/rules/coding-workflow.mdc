@@ -1,0 +1,21 @@
+---
+description: Mandatory 10-step workflow for every coding task
+alwaysApply: true
+---
+
+# Coding Task Workflow
+
+Follow these steps for **every** coding task:
+
+1. **Understand** the request (scope, constraints, Frozen features in `FROZEN_FEATURES.md`).
+2. **Explain** the implementation plan before coding.
+3. **Wait for approval** if the change is significant (see `DEVELOPMENT_WORKFLOW.md`).
+4. **Implement** — minimal diff, match existing conventions.
+5. **Build** the project (`xcodebuild` or `./scripts/validate-auth.sh` build step).
+6. **Run all available tests** (`./scripts/validate-auth.sh`, `IsraelaTests`, relevant scripts).
+7. **Fix** errors or warnings **you introduced** (do not fix unrelated pre-existing issues unless asked).
+8. **Self-review** critically — edge cases, Frozen scope, security, regressions.
+9. **Report** with three sections: files changed · tests performed · remaining risks.
+10. **Never claim complete** without verified build + test evidence.
+
+If build or tests fail and cannot be fixed within scope, report failure honestly with logs — do not mark done.

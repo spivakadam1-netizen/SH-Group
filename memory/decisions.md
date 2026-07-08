@@ -31,6 +31,21 @@ Format: `YYYY-MM-DD | Decision | Rationale | Owner`
 | GitHub remote: `spivakadam1-netizen/SH-Group` | User designated repo | User |
 | Latest app work on `cursor/account-auth-flow` | Auth flow implementation branch | Tech Lead |
 
+## 2026-07-08 — Feature Freeze policy
+
+| Decision | Rationale | Owner |
+|----------|-----------|-------|
+| Frozen registry in `FROZEN_FEATURES.md` | Protect completed work from unnecessary AI edits | Founder |
+| Only critical / security / compatibility fixes on Frozen scope | Balance stability vs safety | Founder |
+| 4-step approval before any Frozen change | Explicit Founder control | Founder |
+
+## 2026-07-08 — Coding task workflow
+
+| Decision | Rationale | Owner |
+|----------|-----------|-------|
+| Mandatory 10-step workflow for all coding tasks | Plan, verify build/tests, honest reporting | Founder |
+| Documented in `DEVELOPMENT_WORKFLOW.md` + `.cursor/rules/coding-workflow.mdc` | Persistent agent compliance | Manager |
+
 ## Pending decisions (need user)
 
 | Topic | Question |

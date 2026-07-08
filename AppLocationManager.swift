@@ -440,10 +440,7 @@ final class AppLocationManager: NSObject, ObservableObject, CLLocationManagerDel
         groupKey: String,
         coordinate: CLLocationCoordinate2D?
     ) {
-        let identityStatus = UserDefaults.standard.string(forKey: "identityVerificationStatus") ?? "notSubmitted"
-        let registeredProfile = UserDefaults.standard.dictionary(forKey: "registeredUser")
-        let canEnterFromProfile = registeredProfile?["canEnterApplication"] as? Bool ?? false
-        let canEnter = identityStatus == "approved" && canEnterFromProfile
+        let canEnter = UserAccountService.shared.canEnterApplication
 
         guard canEnter else { return }
 
@@ -665,7 +662,19 @@ struct AppRootView: View {
 
     var body: some View {
         Group {
-            if !accountService.isFirebaseSignedIn {
+            if accountService.isFinishingLogin && accountService.isFirebaseSignedIn {
+                AuthFlowCompletionView(
+                    mode: .login,
+                    onRecovery: handleAuthRecovery
+                )
+            } else if accountService.isFinishingRegistration
+                        && accountService.isFirebaseSignedIn
+                        && !accountService.hasFirestoreProfile {
+                AuthFlowCompletionView(
+                    mode: .registration,
+                    onRecovery: handleAuthRecovery
+                )
+            } else if !accountService.isFirebaseSignedIn {
                 postOnboardingAuthFlow
             } else if !accountService.hasFirestoreProfile {
                 registrationResumeFlow
@@ -749,7 +758,8 @@ struct AppRootView: View {
                 case .login:
                     LoginView(
                         showsBackToRegistration: true,
-                        onBack: { authScreen = .entry }
+                        onBack: { authScreen = .entry },
+                        onSwitchToRegister: { authScreen = .register }
                     )
                 case .register:
                     RegistrationView(
@@ -761,10 +771,147 @@ struct AppRootView: View {
         }
     }
 
-    /// אימות הצליח אבל אין פרופיל — השלמת הרשמה (שם, מייל, טלפון).
+    private func handleAuthRecovery(_ destination: UserAccountService.AuthRecoveryDestination) {
+        try? accountService.signOutForLoginOnly()
+        accountService.clearRegistrationFlowState()
+        accountService.clearLoginFlowState()
+
+        switch destination {
+        case .register:
+            authScreen = .register
+        case .login:
+            authScreen = .login
+        case .none:
+            authScreen = .entry
+        }
+    }
+
+    /// השלמת הרשמה/התחברות אחרי אימות — מונע קפיצה למסך «השלמת הרשמה» בסדר הפוך.
     private var registrationResumeFlow: some View {
         NavigationStack {
             RegistrationView(resumeAfterAuth: true)
+        }
+    }
+}
+
+private enum AuthFlowCompletionMode {
+    case login
+    case registration
+}
+
+/// מסך ביניים: שומר את סדר הפעולות אחרי אימות Firebase.
+private struct AuthFlowCompletionView: View {
+
+    let mode: AuthFlowCompletionMode
+    var onRecovery: ((UserAccountService.AuthRecoveryDestination) -> Void)?
+
+    @EnvironmentObject private var accountService: UserAccountService
+    @EnvironmentObject private var locationManager: AppLocationManager
+
+    @State private var errorMessage = ""
+    @State private var recoveryDestination: UserAccountService.AuthRecoveryDestination = .none
+    @State private var isWorking = true
+
+    var body: some View {
+        VStack(spacing: 20) {
+            if isWorking {
+                ProgressView()
+            }
+
+            Text(isWorking ? statusTitle : errorTitle)
+                .font(.headline)
+                .multilineTextAlignment(.center)
+
+            if isWorking {
+                Text(statusSubtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+
+            if !errorMessage.isEmpty {
+                Text(errorMessage)
+                    .font(.subheadline)
+                    .foregroundStyle(.red)
+                    .multilineTextAlignment(.center)
+
+                if recoveryDestination == .register {
+                    Button("עבור להרשמה") {
+                        onRecovery?(.register)
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+
+                if recoveryDestination == .login {
+                    Button("עבור להתחברות") {
+                        onRecovery?(.login)
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+
+                if recoveryDestination == .none {
+                    Button("חזרה למסך כניסה") {
+                        onRecovery?(.none)
+                    }
+                    .buttonStyle(.bordered)
+                }
+            }
+        }
+        .padding(28)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(AppBrand.page)
+        .task {
+            await completeFlow()
+        }
+    }
+
+    private var errorTitle: String {
+        switch recoveryDestination {
+        case .register:
+            return "משתמש לא קיים"
+        case .login:
+            return "פרופיל קיים"
+        case .none:
+            return "לא הצלחנו להמשיך"
+        }
+    }
+
+    private var statusTitle: String {
+        switch mode {
+        case .login:
+            return "מתחבר/ת…"
+        case .registration:
+            return "שומר/ת את החשבון…"
+        }
+    }
+
+    private var statusSubtitle: String {
+        switch mode {
+        case .login:
+            return "אימות הצליח — פותחים את האפליקציה"
+        case .registration:
+            return "יוצר/ים את החשבון — מיד ממשיכים להעלאת ת.ז. או דרכון"
+        }
+    }
+
+    private func completeFlow() async {
+        do {
+            switch mode {
+            case .login:
+                try await accountService.finishPendingLoginIfNeeded(
+                    locationManager: locationManager
+                )
+            case .registration:
+                try await accountService.finishPendingRegistrationIfNeeded(
+                    locationManager: locationManager
+                )
+            }
+        } catch {
+            isWorking = false
+            if let accountError = error as? UserAccountService.UserAccountError {
+                recoveryDestination = accountError.recoveryDestination
+            }
+            errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
     }
 }

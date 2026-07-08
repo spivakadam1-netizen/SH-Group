@@ -40,6 +40,7 @@
 		B2AUTHE12FF900000C4C6F5 /* AuthEntryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2AUTHE22FF900000C4C6F5 /* AuthEntryView.swift */; };
 		B2LOGO012FE900000C4C6F4 /* LogoMarkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2LOGO022FE900000C4C6F4 /* LogoMarkView.swift */; };
 		B2MAP0012FD8000000C4C6F4 /* PeopleMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2MAP0022FD8000000C4C6F4 /* PeopleMapView.swift */; };
+		B2AREA012FF910000C4C6F4 /* AreaCoordinateLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2AREA022FF910000C4C6F4 /* AreaCoordinateLookup.swift */; };
 		B2PHONE012FF400000C4C6F4 /* PhoneAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2PHONE022FF400000C4C6F4 /* PhoneAuthService.swift */; };
 		B2PHVER12FF400000C4C6F4 /* PhoneVerificationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2PHVER22FF400000C4C6F4 /* PhoneVerificationView.swift */; };
 		B2PUSH012FF000000C4C6F4 /* AppPushNotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2PUSH022FF000000C4C6F4 /* AppPushNotificationManager.swift */; };
@@ -78,6 +79,7 @@
 		B2AUTHE22FF900000C4C6F5 /* AuthEntryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthEntryView.swift; sourceTree = "<group>"; };
 		B2LOGO022FE900000C4C6F4 /* LogoMarkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogoMarkView.swift; sourceTree = "<group>"; };
 		B2MAP0022FD8000000C4C6F4 /* PeopleMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeopleMapView.swift; sourceTree = "<group>"; };
+		B2AREA022FF910000C4C6F4 /* AreaCoordinateLookup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AreaCoordinateLookup.swift; sourceTree = "<group>"; };
 		B2PHONE022FF400000C4C6F4 /* PhoneAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneAuthService.swift; sourceTree = "<group>"; };
 		B2PHVER22FF400000C4C6F4 /* PhoneVerificationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneVerificationView.swift; sourceTree = "<group>"; };
 		B2PUSH022FF000000C4C6F4 /* AppPushNotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPushNotificationManager.swift; sourceTree = "<group>"; };
@@ -157,6 +159,7 @@
 				B2LOC0022FD7000000C4C6F4 /* AppLocationManager.swift */,
 				B2PUSH022FF000000C4C6F4 /* AppPushNotificationManager.swift */,
 				B2MAP0022FD8000000C4C6F4 /* PeopleMapView.swift */,
+				B2AREA022FF910000C4C6F4 /* AreaCoordinateLookup.swift */,
 				B2USER022FF100000C4C6F4 /* UserAccountService.swift */,
 				B2ADMIN22FF100000C4C6F4 /* AdminApprovalsView.swift */,
 				B2CONT022FF200000C4C6F4 /* ContactsPermissionManager.swift */,
@@ -316,6 +319,7 @@
 				B2LOC0012FD7000000C4C6F4 /* AppLocationManager.swift in Sources */,
 				B2PUSH012FF000000C4C6F4 /* AppPushNotificationManager.swift in Sources */,
 				B2MAP0012FD8000000C4C6F4 /* PeopleMapView.swift in Sources */,
+				B2AREA012FF910000C4C6F4 /* AreaCoordinateLookup.swift in Sources */,
 				B2ONBD012FF600000C4C6F4 /* OnboardingPermissionsFlowView.swift in Sources */,
 				B2USER012FF100000C4C6F4 /* UserAccountService.swift in Sources */,
 				B2ADMIN12FF100000C4C6F4 /* AdminApprovalsView.swift in Sources */,

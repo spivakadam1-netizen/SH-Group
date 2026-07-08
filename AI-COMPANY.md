@@ -18,6 +18,8 @@
 12. **Manager** decides priority and assigns tasks.
 13. Unsure agent → **ask Manager**.
 14. Unsure Manager → **ask user**.
+15. **Feature Freeze:** When the Founder marks something finished/ready, register it in **`FROZEN_FEATURES.md`**. No changes to Frozen scope except critical/security/compatibility fixes — and only after the 4-step approval in that file.
+16. **Coding workflow:** Every coding task follows the **10-step process** in **`DEVELOPMENT_WORKFLOW.md`** (plan → approve if significant → implement → build → test → report with evidence).
 
 ## Directory map
 
@@ -28,6 +30,8 @@ memory/          Persistent learning & decisions
 tasks/           backlog · in-progress · done · blocked
 reviews/         QA, code review, manager reports
 architecture/    System design deep dives
+FROZEN_FEATURES.md  Completed features — do not modify without approval
+DEVELOPMENT_WORKFLOW.md  10-step coding task workflow (mandatory)
 ```
 
 ## Agents

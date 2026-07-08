@@ -13,6 +13,7 @@ struct LoginView: View {
 
     var showsBackToRegistration = true
     var onBack: (() -> Void)?
+    var onSwitchToRegister: (() -> Void)?
 
     @State private var email = ""
     @State private var phone = ""
@@ -21,6 +22,7 @@ struct LoginView: View {
     @State private var errorMessage = ""
     @State private var isSendingCode = false
     @State private var robotVerificationConfirmed = false
+    @State private var showSwitchToRegister = false
 
     private var trimmedEmail: String {
         email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -54,14 +56,24 @@ struct LoginView: View {
         case .phone:
             PhoneVerificationView(
                 phone: phone,
-                onVerified: completeLogin,
-                onBack: { showVerification = false }
+                onVerified: {},
+                onBack: {
+                    showVerification = false
+                    if !accountService.isFirebaseSignedIn {
+                        accountService.clearLoginFlowState()
+                    }
+                }
             )
         case .email:
             EmailVerificationView(
                 email: trimmedEmail,
-                onVerified: completeLogin,
-                onBack: { showVerification = false }
+                onVerified: {},
+                onBack: {
+                    showVerification = false
+                    if !accountService.isFirebaseSignedIn {
+                        accountService.clearLoginFlowState()
+                    }
+                }
             )
         }
     }
@@ -78,7 +90,7 @@ struct LoginView: View {
                     .foregroundStyle(AppBrand.deepBlue)
                     .frame(maxWidth: .infinity, alignment: .center)
 
-                Text("משתמש/ת קיים/ה — אימות מייל או SMS, ואז כניסה")
+                Text("משתמש/ת קיים/ה — מייל, טלפון, ואימות אחד (SMS או מייל)")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -120,6 +132,15 @@ struct LoginView: View {
                     Text(errorMessage)
                         .font(.caption)
                         .foregroundStyle(.red)
+
+                    if showSwitchToRegister {
+                        Button("עבור להרשמה") {
+                            onSwitchToRegister?()
+                        }
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppBrand.deepBlue)
+                        .buttonStyle(.plain)
+                    }
 
                     if errorMessage.contains("התראות") {
                         Button("פתח הגדרות → התראות") {
@@ -180,7 +201,9 @@ struct LoginView: View {
 
     private func sendVerification() {
         errorMessage = ""
+        showSwitchToRegister = false
         isSendingCode = true
+        accountService.beginLoginFlow(email: trimmedEmail, phone: phone)
 
         Task { @MainActor in
             defer { isSendingCode = false }
@@ -195,21 +218,6 @@ struct LoginView: View {
                 showVerification = true
             } catch {
                 errorMessage = error.localizedDescription
-            }
-        }
-    }
-
-    private func completeLogin() {
-        Task { @MainActor in
-            do {
-                try await accountService.completeLogin(
-                    email: trimmedEmail,
-                    phone: phone,
-                    locationManager: locationManager
-                )
-            } catch {
-                errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-                showVerification = false
             }
         }
     }

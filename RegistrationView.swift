@@ -27,6 +27,7 @@ struct RegistrationView: View {
     @State private var errorMessage = ""
     @State private var showVerification = false
     @State private var robotVerificationConfirmed = false
+    @State private var showSwitchToLogin = false
 
     var isPhoneValid: Bool {
         AuthValidation.isValidIsraeliMobile(phone)
@@ -87,14 +88,24 @@ struct RegistrationView: View {
         case .phone:
             PhoneVerificationView(
                 phone: phone,
-                onVerified: completeRegistration,
-                onBack: { showVerification = false }
+                onVerified: {},
+                onBack: {
+                    showVerification = false
+                    if !accountService.isFirebaseSignedIn {
+                        accountService.clearRegistrationFlowState()
+                    }
+                }
             )
         case .email:
             EmailVerificationView(
                 email: trimmedEmail,
-                onVerified: completeRegistration,
-                onBack: { showVerification = false }
+                onVerified: {},
+                onBack: {
+                    showVerification = false
+                    if !accountService.isFirebaseSignedIn {
+                        accountService.clearRegistrationFlowState()
+                    }
+                }
             )
         }
     }
@@ -125,6 +136,10 @@ struct RegistrationView: View {
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
                 } else {
+                    Text("שלב 1 מתוך 3 — פרטים אישיים")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppBrand.deepBlue)
+                        .frame(maxWidth: .infinity)
                     Text("שם מלא, מייל, טלפון → אימות → ת.ז./דרכון → אישור")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -193,6 +208,15 @@ struct RegistrationView: View {
                     Text(errorMessage)
                         .font(.caption)
                         .foregroundColor(.red)
+
+                    if showSwitchToLogin {
+                        Button("עבור להתחברות") {
+                            onSwitchToLogin?()
+                        }
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppBrand.deepBlue)
+                        .buttonStyle(.plain)
+                    }
 
                     if errorMessage.contains("התראות") {
                         Button("פתח הגדרות → התראות") {
@@ -276,7 +300,15 @@ struct RegistrationView: View {
 
     private func sendVerification() {
         errorMessage = ""
+        showSwitchToLogin = false
         isSendingCode = true
+
+        accountService.beginRegistrationDraft(
+            fullName: trimmedFullName,
+            nickname: trimmedNickname,
+            email: trimmedEmail,
+            phone: phone
+        )
 
         Task { @MainActor in
             defer { isSendingCode = false }
@@ -298,14 +330,24 @@ struct RegistrationView: View {
     private func completeRegistration() {
         Task { @MainActor in
             do {
-                try await accountService.completeRegistration(
-                    fullName: trimmedFullName,
-                    nickname: trimmedNickname,
-                    email: trimmedEmail,
-                    phone: phone,
-                    locationManager: locationManager
-                )
+                if resumeAfterAuth {
+                    try await accountService.completeRegistration(
+                        fullName: trimmedFullName,
+                        nickname: trimmedNickname,
+                        email: trimmedEmail,
+                        phone: phone,
+                        locationManager: locationManager
+                    )
+                } else {
+                    try await accountService.finishPendingRegistrationIfNeeded(
+                        locationManager: locationManager
+                    )
+                }
             } catch {
+                if let accountError = error as? UserAccountService.UserAccountError,
+                   accountError.recoveryDestination == .login {
+                    showSwitchToLogin = true
+                }
                 errorMessage = error.localizedDescription
                 showVerification = false
             }

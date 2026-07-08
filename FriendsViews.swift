@@ -167,8 +167,16 @@ struct FriendsMapView: View {
             Firestore.firestore()
                 .collection("users")
                 .document(friendId)
-                .getDocument { snapshot, _ in
+                .getDocument { snapshot, error in
                     defer { group.leave() }
+                    if let error {
+                        DispatchQueue.main.async {
+                            if self.message.isEmpty {
+                                self.message = FirestoreErrorMessages.friendly(error)
+                            }
+                        }
+                        return
+                    }
                     guard let data = snapshot?.data(),
                           let pin = FriendMapPin(id: friendId, data: data) else {
                         return
@@ -1254,29 +1262,10 @@ private enum FriendNames {
 
 private enum FriendAreaResolver {
     static func displayArea(from data: [String: Any]) -> String? {
-        [
-            data["lastKnownArea"] as? String,
-            data["pushArea"] as? String
-        ]
-        .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
-        .first { !$0.isEmpty && $0 != "לא ידוע" }
+        AreaCoordinateLookup.displayArea(from: data)
     }
 
     static func coordinate(from data: [String: Any], area: String?) -> CLLocationCoordinate2D? {
-        if let latitude = data["lastAreaLatitude"] as? Double,
-           let longitude = data["lastAreaLongitude"] as? Double {
-            return CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
-        }
-
-        switch area {
-        case "Ko Pha-Ngan District":
-            return CLLocationCoordinate2D(latitude: 9.75, longitude: 100.0)
-        case "תל אביב", "תל אביב-יפו":
-            return CLLocationCoordinate2D(latitude: 32.0853, longitude: 34.7818)
-        case "ירושלים":
-            return CLLocationCoordinate2D(latitude: 31.7683, longitude: 35.2137)
-        default:
-            return nil
-        }
+        AreaCoordinateLookup.coordinate(from: data, area: area)
     }
 }

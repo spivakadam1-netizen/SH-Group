@@ -1,0 +1,24 @@
+---
+description: Protect finished features from modification — Feature Freeze policy
+alwaysApply: true
+---
+
+# Feature Freeze
+
+Read `FROZEN_FEATURES.md` before editing app code.
+
+When the user marks a feature, screen, or flow as **finished** or **ready**:
+
+1. Add it to the **Registry** in `FROZEN_FEATURES.md` (date, scope, files, branch).
+2. Do **not** modify Frozen scope unless the change is a critical bug fix, security fix, or compatibility fix.
+
+**Forbidden on Frozen features:** refactoring, UI changes, logic changes, cleanup, file renames, drive-by improvements.
+
+**Before any Frozen change**, present to the user and wait for approval:
+
+1. Why (allowed category only)
+2. Every affected file path
+3. Risk (Low / Medium / High)
+4. Do not implement until approved
+
+If a task would touch Frozen files, say so upfront and propose a path that avoids them when possible.

@@ -162,6 +162,25 @@ final class UserAccountService: ObservableObject {
     @Published private(set) var hasFirestoreProfile = false
     @Published private(set) var hasActiveSession = false
 
+    /// טיוטת הרשמה — נשמרת לפני אימות כדי לשמור סדר: פרטים → אימות → ת.ז.
+    struct RegistrationDraft: Equatable {
+        let fullName: String
+        let nickname: String
+        let email: String
+        let phone: String
+    }
+
+    @Published private(set) var pendingRegistrationDraft: RegistrationDraft?
+    @Published private(set) var isFinishingRegistration = false
+    @Published private(set) var isFinishingLogin = false
+
+    struct LoginDraft: Equatable {
+        let email: String
+        let phone: String
+    }
+
+    @Published private(set) var pendingLoginDraft: LoginDraft?
+
     private var listener: ListenerRegistration?
     private var authStateListener: AuthStateDidChangeListenerHandle?
     private var listeningUserId: String?
@@ -186,6 +205,72 @@ final class UserAccountService: ObservableObject {
         UserDefaults.standard.removeObject(forKey: "registeredUser")
         UserDefaults.standard.removeObject(forKey: Self.registrationPendingApprovalKey)
         UserDefaults.standard.set("notSubmitted", forKey: "identityVerificationStatus")
+        pendingRegistrationDraft = nil
+        isFinishingRegistration = false
+        isFinishingLogin = false
+        pendingLoginDraft = nil
+    }
+
+    func beginRegistrationDraft(
+        fullName: String,
+        nickname: String,
+        email: String,
+        phone: String
+    ) {
+        pendingRegistrationDraft = RegistrationDraft(
+            fullName: fullName.trimmingCharacters(in: .whitespacesAndNewlines),
+            nickname: nickname.trimmingCharacters(in: .whitespacesAndNewlines),
+            email: email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
+            phone: phone
+        )
+        isFinishingRegistration = true
+    }
+
+    func clearRegistrationFlowState() {
+        pendingRegistrationDraft = nil
+        isFinishingRegistration = false
+    }
+
+    func beginLoginFlow(email: String, phone: String) {
+        pendingLoginDraft = LoginDraft(
+            email: email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
+            phone: phone
+        )
+        isFinishingLogin = true
+    }
+
+    func clearLoginFlowState() {
+        isFinishingLogin = false
+        pendingLoginDraft = nil
+    }
+
+    func finishPendingLoginIfNeeded(locationManager: AppLocationManager) async throws {
+        guard let draft = pendingLoginDraft else { return }
+        isFinishingLogin = true
+        defer { isFinishingLogin = false }
+
+        try await completeLogin(
+            email: draft.email,
+            phone: draft.phone,
+            locationManager: locationManager
+        )
+        clearLoginFlowState()
+    }
+
+    /// מסיים הרשמה אחרי אימות — נקרא גם מ-AppRootView אם המסך הוחלף לפני השמירה.
+    func finishPendingRegistrationIfNeeded(locationManager: AppLocationManager) async throws {
+        guard let draft = pendingRegistrationDraft else { return }
+        isFinishingRegistration = true
+        defer { isFinishingRegistration = false }
+
+        try await completeRegistration(
+            fullName: draft.fullName,
+            nickname: draft.nickname,
+            email: draft.email,
+            phone: draft.phone,
+            locationManager: locationManager
+        )
+        clearRegistrationFlowState()
     }
 
     var canEnterApplication: Bool {
@@ -492,6 +577,7 @@ final class UserAccountService: ObservableObject {
             locationGroupKey: locationManager.locationGroupKey
         )
         startListeningToCurrentUser()
+        clearRegistrationFlowState()
     }
 
     func signOutForLoginOnly() throws {
@@ -505,6 +591,8 @@ final class UserAccountService: ObservableObject {
         identityStatus = .notSubmitted
         isOperatorAuthenticated = false
         hasActiveSession = false
+        clearRegistrationFlowState()
+        clearLoginFlowState()
     }
 
     func completeLogin(
@@ -518,6 +606,7 @@ final class UserAccountService: ObservableObject {
             locationManager: locationManager,
             requireExistingProfile: true
         )
+        clearLoginFlowState()
     }
 
     func refreshOperatorStatus() async {
@@ -575,6 +664,12 @@ final class UserAccountService: ObservableObject {
         ])
     }
 
+    enum AuthRecoveryDestination {
+        case none
+        case login
+        case register
+    }
+
     enum UserAccountError: LocalizedError {
         case firebaseUnavailable
         case operatorAuthenticationFailed
@@ -594,9 +689,9 @@ final class UserAccountService: ObservableObject {
             case .notSignedIn:
                 return "יש להשלים אימות לפני המשך."
             case .accountNotFound:
-                return "לא נמצא חשבון עם הפרטים האלה. בחר/י «הרשמה» ליצירת חשבון חדש."
+                return "משתמש לא קיים במערכת. יש ליצור חשבון חדש."
             case .accountAlreadyExists:
-                return "המספר כבר רשום. השתמש בהתחברות."
+                return "פרופיל קיים כבר במערכת. השתמש/י בהתחברות."
             case .credentialsMismatch:
                 return "האימייל או הטלפון לא תואמים לחשבון."
             case .phoneMismatch:
@@ -604,6 +699,35 @@ final class UserAccountService: ObservableObject {
             case .emailMismatch:
                 return "כתובת האימייל לא תואמת לאימות המייל."
             }
+        }
+
+        var recoveryDestination: AuthRecoveryDestination {
+            switch self {
+            case .accountNotFound:
+                return .register
+            case .accountAlreadyExists:
+                return .login
+            default:
+                return .none
+            }
+        }
+    }
+
+    /// בדיקת פרופיל — רק אחרי אימות Firebase (לא לפני OTP, מניעת enumeration).
+    func profileExistsForCurrentAuthUser() async -> Bool {
+        guard FirebaseApp.app() != nil,
+              Auth.auth().currentUser?.uid != nil else {
+            return false
+        }
+
+        do {
+            let snapshot = try await Firestore.firestore()
+                .collection("users")
+                .document(Auth.auth().currentUser!.uid)
+                .getDocument()
+            return snapshot.exists && snapshot.data() != nil
+        } catch {
+            return false
         }
     }
 

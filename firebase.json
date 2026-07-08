@@ -14,13 +14,19 @@
     ],
     "headers": [
       {
+        "source": "**/*.@(js|css|html)",
+        "headers": [
+          { "key": "Cache-Control", "value": "no-cache" }
+        ]
+      },
+      {
         "source": "**",
         "headers": [
           { "key": "X-Content-Type-Options", "value": "nosniff" },
           { "key": "Referrer-Policy", "value": "no-referrer" },
           { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
           { "key": "Cache-Control", "value": "no-store" },
-          { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self'; img-src 'self' data: https://storage.googleapis.com https://*.googleapis.com; connect-src 'self' https://*.googleapis.com https://*.cloudfunctions.net https://securetoken.googleapis.com; frame-src https://accounts.google.com https://israela-2e902.firebaseapp.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" }
+          { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://storage.googleapis.com https://*.googleapis.com https://lh3.googleusercontent.com; connect-src 'self' https://*.googleapis.com https://*.google.com https://*.cloudfunctions.net https://securetoken.googleapis.com https://identitytoolkit.googleapis.com; frame-src https://accounts.google.com https://*.google.com https://israela-2e902.firebaseapp.com https://israela-2e902.web.app; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" }
         ]
       }
     ],

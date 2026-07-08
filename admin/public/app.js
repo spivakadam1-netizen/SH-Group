@@ -3,9 +3,10 @@ import {
   browserSessionPersistence,
   getAuth,
   getIdTokenResult,
+  getRedirectResult,
   GoogleAuthProvider,
   setPersistence,
-  signInWithPopup,
+  signInWithRedirect,
   signOut,
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-functions.js";
@@ -40,6 +41,13 @@ googleLoginButton.addEventListener("click", loginWithGoogle);
 refreshButton.addEventListener("click", loadReviews);
 logoutButton.addEventListener("click", logout);
 
+getRedirectResult(auth).catch((error) => {
+  if (error?.code) {
+    loginError.textContent = readableError(error, "הכניסה נכשלה.");
+    loginError.classList.remove("hidden");
+  }
+});
+
 auth.onAuthStateChanged(async (user) => {
   if (user) {
     try {
@@ -69,17 +77,18 @@ auth.onAuthStateChanged(async (user) => {
 
 async function loginWithGoogle() {
   loginError.classList.add("hidden");
+  loginError.textContent = "מעביר ל-Google...";
+  loginError.classList.remove("hidden");
   googleLoginButton.disabled = true;
 
   try {
     await setPersistence(auth, browserSessionPersistence);
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
-    await signInWithPopup(auth, provider);
+    await signInWithRedirect(auth, provider);
   } catch (error) {
     loginError.textContent = readableError(error, "הכניסה נכשלה.");
     loginError.classList.remove("hidden");
-  } finally {
     googleLoginButton.disabled = false;
   }
 }
@@ -182,6 +191,29 @@ async function logout() {
 }
 
 function readableError(error, fallback) {
+  let code = String(error?.code || "");
+  if (!code && error?.message) {
+    const match = String(error.message).match(/auth\/[a-z0-9-]+/i);
+    if (match) {
+      code = match[0];
+    }
+  }
+
+  switch (code) {
+    case "auth/internal-error":
+      return "שגיאת Firebase פנימית. נסה/י Chrome, או ודא/י ש-Google Sign-In מופעל ב-Firebase Console → Authentication.";
+    case "auth/popup-blocked":
+      return "הדפדפן חסם חלון קופץ. מנסה הפניה ל-Google...";
+    case "auth/unauthorized-domain":
+      return "הדומיין לא מורשה. הוסף/י israela-2e902.web.app ב-Firebase → Authentication → Authorized domains.";
+    case "auth/operation-not-allowed":
+      return "Google Sign-In לא מופעל. הפעל/י ב-Firebase Console → Authentication → Sign-in method → Google.";
+    case "functions/permission-denied":
+      return "החשבון Google אינו ברשימת המפעילים (OPERATOR_EMAILS).";
+    default:
+      break;
+  }
+
   const message = String(error?.message || "");
   const marker = message.lastIndexOf(":");
   return marker >= 0 ? message.slice(marker + 1).trim() : (message || fallback);
