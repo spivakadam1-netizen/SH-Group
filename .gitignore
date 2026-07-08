@@ -9,3 +9,9 @@ xcuserdata/
 *.ipa
 *.dSYM.zip
 *.dSYM
+
+# Firebase / secrets (never commit)
+functions/.env
+functions/.env.*
+.env
+.env.*

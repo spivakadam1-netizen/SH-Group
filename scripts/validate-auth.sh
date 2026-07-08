@@ -12,6 +12,13 @@ fail() { echo "❌ $1"; FAIL=$((FAIL + 1)); }
 
 echo "=== Israela Auth Validation ==="
 
+# 0) Secret / credential scan
+if "$ROOT/scripts/check-secrets.sh"; then
+  pass "Secret scan (check-secrets.sh)"
+else
+  fail "Secret scan — see output above"
+fi
+
 # 1) Phone normalization
 node <<'NODE'
 function toE164(phone) {
@@ -58,13 +65,35 @@ else
   fail "Cloud Functions JavaScript syntax"
 fi
 
-# 4) Xcode build
-if xcodebuild -project "$ROOT/Israela.xcodeproj" -scheme "ישראלה" \
-  -destination 'generic/platform=iOS Simulator' \
-  -derivedDataPath /tmp/israela-validate-build build >/tmp/israela-validate-build.log 2>&1; then
-  pass "Xcode build (Release candidate)"
+# 4) Firestore rules syntax placeholder (Phase 2: firebase emulators / rules unit tests)
+if [[ -f "$ROOT/firestore.rules" ]]; then
+  pass "firestore.rules present (deploy + emulator tests deferred to Phase 2+)"
 else
-  fail "Xcode build — see /tmp/israela-validate-build.log"
+  fail "firestore.rules missing"
+fi
+
+DERIVED_DATA="${DERIVED_DATA_PATH:-/tmp/israela-validate-build}"
+SIMULATOR="${IOS_SIMULATOR:-iPhone 17}"
+
+# 5) Xcode build
+if xcodebuild -project "$ROOT/Israela.xcodeproj" -scheme "ישראלה" \
+  -destination "platform=iOS Simulator,name=${SIMULATOR}" \
+  -derivedDataPath "$DERIVED_DATA" build \
+  >"$DERIVED_DATA/build.log" 2>&1; then
+  pass "Xcode build (iOS Simulator)"
+else
+  fail "Xcode build — see $DERIVED_DATA/build.log"
+fi
+
+# 6) Unit tests (AuthValidation)
+if xcodebuild -project "$ROOT/Israela.xcodeproj" -scheme "ישראלה" \
+  -destination "platform=iOS Simulator,name=${SIMULATOR}" \
+  -derivedDataPath "$DERIVED_DATA" test \
+  -only-testing:IsraelaTests \
+  >"$DERIVED_DATA/test.log" 2>&1; then
+  pass "Xcode unit tests (IsraelaTests)"
+else
+  fail "Xcode unit tests — see $DERIVED_DATA/test.log"
 fi
 
 echo ""
