@@ -126,7 +126,7 @@ struct FriendsMapView: View {
             .addSnapshotListener { snapshot, error in
                 Task { @MainActor in
                     if let error {
-                        finishLoading(friends: [], message: "שגיאה בטעינת חברים: \(error.localizedDescription)")
+                        finishLoading(friends: [], message: FirestoreErrorMessages.friendly(error))
                         return
                     }
 
@@ -311,7 +311,7 @@ struct FriendsHubView: View {
             .addSnapshotListener { snapshot, error in
                 DispatchQueue.main.async {
                     if let error {
-                        statusMessage = "שגיאה בטעינת הצעות: \(error.localizedDescription)"
+                        statusMessage = "שגיאה בטעינת הצעות: \(FirestoreErrorMessages.friendly(error))"
                         pendingIncomingCount = 0
                     } else {
                         statusMessage = ""
@@ -500,7 +500,7 @@ struct AddFriendByPhoneView: View {
             .addSnapshotListener { snapshot, error in
                 Task { @MainActor in
                     if let error {
-                        finishOutgoingRequests([], message: "שגיאה בטעינת בקשות: \(error.localizedDescription)")
+                        finishOutgoingRequests([], message: FirestoreErrorMessages.friendly(error))
                         return
                     }
 
@@ -781,7 +781,7 @@ struct IncomingFriendRequestsView: View {
             .addSnapshotListener { snapshot, error in
                 Task { @MainActor in
                     if let error {
-                        finish(rows: [], message: "שגיאה בטעינה: \(error.localizedDescription)")
+                        finish(rows: [], message: FirestoreErrorMessages.friendly(error))
                         return
                     }
 
@@ -852,35 +852,44 @@ struct FriendsListView: View {
             }
 
             ForEach(friends) { friend in
-                HStack {
-                    Image(systemName: "person.circle.fill")
-                        .font(.title2)
-                        .foregroundStyle(AppBrand.deepBlue)
+                NavigationLink {
+                    FriendChatView(
+                        friendId: friend.id,
+                        friendDisplayName: friend.chatDisplayName
+                    )
+                } label: {
+                    HStack {
+                        Image(systemName: "person.circle.fill")
+                            .font(.title2)
+                            .foregroundStyle(AppBrand.deepBlue)
 
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(friend.fullName)
-                            .font(.headline)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(friend.chatDisplayName)
+                                .font(.headline)
 
-                        Text("כינוי: \(friend.nicknameDisplay)")
-                            .font(.subheadline)
-                            .foregroundStyle(.primary)
+                            Text("כינוי: \(friend.nicknameDisplay)")
+                                .font(.subheadline)
+                                .foregroundStyle(.primary)
 
-                        Text("מיקום: \(friend.area)")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                            Text("מיקום: \(friend.area)")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+
+                        Spacer()
+
+                        Image(systemName: "bubble.left.and.bubble.right.fill")
+                            .foregroundStyle(AppBrand.deepBlue.opacity(0.7))
                     }
-
-                    Spacer()
-
+                    .padding(.vertical, 6)
+                }
+                .swipeActions(edge: .leading) {
                     Button(role: .destructive) {
                         removeFriend(friend)
                     } label: {
                         Label("הסר", systemImage: "person.crop.circle.badge.xmark")
-                            .labelStyle(.titleAndIcon)
                     }
-                    .buttonStyle(.bordered)
                 }
-                .padding(.vertical, 6)
             }
         }
         .navigationTitle("החברים שלי")
@@ -908,7 +917,7 @@ struct FriendsListView: View {
             .addSnapshotListener { snapshot, error in
                 Task { @MainActor in
                     if let error {
-                        finish(friends: [], message: "שגיאה בטעינה: \(error.localizedDescription)")
+                        finish(friends: [], message: FirestoreErrorMessages.friendly(error))
                         return
                     }
 
@@ -1202,6 +1211,11 @@ private struct FriendListRow: Identifiable {
 
     var nicknameDisplay: String {
         nickname.isEmpty ? "----" : nickname
+    }
+
+    var chatDisplayName: String {
+        if !nickname.isEmpty { return nickname }
+        return fullName
     }
 }
 

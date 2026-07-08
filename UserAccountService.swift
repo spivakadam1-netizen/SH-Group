@@ -158,6 +158,8 @@ final class UserAccountService: ObservableObject {
     @Published private(set) var identityStatus: IdentityVerificationStatus = .notSubmitted
     @Published private(set) var isLoadingProfile = false
     @Published private(set) var isOperatorAuthenticated = false
+    @Published private(set) var isFirebaseSignedIn = false
+    @Published private(set) var hasFirestoreProfile = false
     @Published private(set) var hasActiveSession = false
 
     private var listener: ListenerRegistration?
@@ -171,6 +173,8 @@ final class UserAccountService: ObservableObject {
         currentProfile = nil
         identityStatus = .notSubmitted
         isOperatorAuthenticated = false
+        isFirebaseSignedIn = false
+        hasFirestoreProfile = false
         hasActiveSession = false
 
         if FirebaseApp.app() != nil {
@@ -192,6 +196,26 @@ final class UserAccountService: ObservableObject {
         UserDefaults.standard.bool(forKey: Self.registrationPendingApprovalKey)
     }
 
+    /// Clears stale local auth/profile keys when Firebase session is gone.
+    func clearStaleRegistrationLockIfNeeded() {
+        guard FirebaseApp.app() != nil else { return }
+
+        if Auth.auth().currentUser == nil {
+            UserDefaults.standard.removeObject(forKey: "currentUserId")
+            UserDefaults.standard.set(false, forKey: "isRegistered")
+            isFirebaseSignedIn = false
+            hasFirestoreProfile = false
+        }
+
+        guard !hasActiveSession else { return }
+
+        let isRegistered = UserDefaults.standard.bool(forKey: "isRegistered")
+        let hasSavedUserId = UserDefaults.standard.string(forKey: "currentUserId") != nil
+        guard !isRegistered, !hasSavedUserId, isRegistrationLocked else { return }
+
+        UserDefaults.standard.set(false, forKey: Self.registrationPendingApprovalKey)
+    }
+
     private static let registrationPendingApprovalKey = "registrationPendingApproval"
 
     var isCurrentUserOperator: Bool {
@@ -204,6 +228,17 @@ final class UserAccountService: ObservableObject {
         guard normalizedAuth == Self.normalizedPhone(phone) else {
             throw UserAccountError.phoneMismatch
         }
+    }
+
+    func verifyAuthEmailMatchesEntered(_ email: String) throws {
+        guard let authEmail = Auth.auth().currentUser?.email else { return }
+        guard Self.normalizedEmail(authEmail) == Self.normalizedEmail(email) else {
+            throw UserAccountError.emailMismatch
+        }
+    }
+
+    private var usesEmailAuth: Bool {
+        Auth.auth().currentUser?.email != nil && Auth.auth().currentUser?.phoneNumber == nil
     }
 
     func ensureAuthenticatedUserId() async throws -> String {
@@ -226,15 +261,157 @@ final class UserAccountService: ObservableObject {
         authStateListener.map { Auth.auth().removeStateDidChangeListener($0) }
         authStateListener = Auth.auth().addStateDidChangeListener { [weak self] _, user in
             Task { @MainActor in
-                self?.hasActiveSession = user != nil && UserDefaults.standard.bool(forKey: "isRegistered")
-                if user != nil {
-                    await self?.refreshOperatorStatus()
+                guard let self else { return }
+                self.isFirebaseSignedIn = user != nil
+                if let user {
+                    await self.syncFirestoreProfileState(userId: user.uid)
+                    await self.refreshOperatorStatus()
                 } else {
-                    self?.isOperatorAuthenticated = false
+                    self.stopListening()
+                    self.isOperatorAuthenticated = false
+                    self.hasFirestoreProfile = false
+                    self.hasActiveSession = false
+                    self.currentProfile = nil
                 }
             }
         }
-        hasActiveSession = Auth.auth().currentUser != nil && UserDefaults.standard.bool(forKey: "isRegistered")
+        isFirebaseSignedIn = Auth.auth().currentUser != nil
+        if let userId = Auth.auth().currentUser?.uid {
+            Task { @MainActor in
+                await syncFirestoreProfileState(userId: userId)
+            }
+        } else {
+            refreshActiveSession(firebaseUser: nil)
+        }
+    }
+
+    func syncFirestoreProfileState(userId: String) async {
+        guard FirebaseApp.app() != nil else { return }
+
+        do {
+            let snapshot = try await Firestore.firestore()
+                .collection("users")
+                .document(userId)
+                .getDocument()
+
+            if let data = snapshot.data() {
+                applyLoadedProfile(userId: userId, data: data)
+                hasFirestoreProfile = true
+                hasActiveSession = true
+                startListeningToCurrentUser()
+            } else {
+                hasFirestoreProfile = false
+                hasActiveSession = false
+                currentProfile = nil
+                identityStatus = .notSubmitted
+            }
+        } catch {
+            hasFirestoreProfile = false
+            hasActiveSession = false
+        }
+
+        isFirebaseSignedIn = Auth.auth().currentUser != nil
+    }
+
+    private func applyLoadedProfile(userId: String, data: [String: Any]) {
+        let profile = RegisteredUserProfile(id: userId, data: data)
+        currentProfile = profile
+        identityStatus = profile.identityStatus
+        UserDefaults.standard.set(userId, forKey: "currentUserId")
+        UserDefaults.standard.set(true, forKey: "isRegistered")
+        UserDefaults.standard.set(profile.identityStatus.rawValue, forKey: "identityVerificationStatus")
+        if profile.identityStatus == .approved && profile.canEnterApplication {
+            UserDefaults.standard.set(false, forKey: Self.registrationPendingApprovalKey)
+        } else if profile.identityStatus == .pending || profile.identityStatus == .notSubmitted || profile.identityStatus == .rejected {
+            UserDefaults.standard.set(true, forKey: Self.registrationPendingApprovalKey)
+        }
+        persistProfileLocallyIfNeeded(profile)
+    }
+
+    private func refreshActiveSession(firebaseUser: User?) {
+        isFirebaseSignedIn = firebaseUser != nil
+        if firebaseUser == nil {
+            hasFirestoreProfile = false
+            hasActiveSession = false
+            return
+        }
+        hasActiveSession = hasFirestoreProfile && isFirebaseSignedIn
+    }
+
+    func markFirebaseSignedIn() {
+        guard Auth.auth().currentUser != nil else { return }
+        isFirebaseSignedIn = true
+        if let uid = Auth.auth().currentUser?.uid {
+            UserDefaults.standard.set(uid, forKey: "currentUserId")
+        }
+    }
+
+    /// אחרי אימות SMS/מייל — טוען פרופיל קיים או ממשיך להשלמת הרשמה.
+    func finalizeAuthenticationAfterVerify(
+        email: String,
+        phone: String,
+        locationManager: AppLocationManager,
+        requireExistingProfile: Bool = false
+    ) async throws {
+        guard FirebaseApp.app() != nil,
+              let userId = Auth.auth().currentUser?.uid else {
+            throw UserAccountError.notSignedIn
+        }
+
+        markFirebaseSignedIn()
+        try verifyAuthPhoneMatchesEntered(phone)
+        try verifyAuthEmailMatchesEntered(email)
+
+        let snapshot: DocumentSnapshot
+        do {
+            snapshot = try await Firestore.firestore()
+                .collection("users")
+                .document(userId)
+                .getDocument()
+        } catch {
+            hasFirestoreProfile = false
+            hasActiveSession = false
+            if requireExistingProfile {
+                try? Auth.auth().signOut()
+                isFirebaseSignedIn = false
+                throw UserAccountError.accountNotFound
+            }
+            return
+        }
+
+        guard let data = snapshot.data() else {
+            hasFirestoreProfile = false
+            hasActiveSession = false
+            if requireExistingProfile {
+                try? Auth.auth().signOut()
+                isFirebaseSignedIn = false
+                throw UserAccountError.accountNotFound
+            }
+            return
+        }
+
+        let profileEmail = Self.normalizedEmail(data["email"] as? String ?? data["loginEmail"] as? String ?? "")
+        let profilePhone = Self.normalizedPhone(data["phone"] as? String ?? data["loginPhone"] as? String ?? "")
+
+        guard profileEmail == Self.normalizedEmail(email) else {
+            throw UserAccountError.emailMismatch
+        }
+
+        if !profilePhone.isEmpty,
+           profilePhone != Self.normalizedPhone(phone) {
+            throw UserAccountError.phoneMismatch
+        }
+
+        applyLoadedProfile(userId: userId, data: data)
+        hasFirestoreProfile = true
+        hasActiveSession = true
+
+        locationManager.syncLastKnownArea()
+        AppPushNotificationManager.shared.syncCurrentUserPushState(
+            area: locationManager.generalArea,
+            locationGroupKey: locationManager.locationGroupKey
+        )
+        startListeningToCurrentUser()
     }
 
     func completeRegistration(
@@ -267,6 +444,7 @@ final class UserAccountService: ObservableObject {
         }
 
         try verifyAuthPhoneMatchesEntered(phone)
+        try verifyAuthEmailMatchesEntered(email)
 
         var userData: [String: Any] = [
             "userId": userId,
@@ -283,12 +461,12 @@ final class UserAccountService: ObservableObject {
             "identityDocumentSelected": identityDocumentSelected,
             "identityVerificationStatus": identityVerificationStatus,
             "canEnterApplication": canEnterApplication,
-            "phoneVerified": true,
-            "emailVerified": false,
-            "authProvider": "phone",
+            "phoneVerified": !usesEmailAuth,
+            "emailVerified": usesEmailAuth,
+            "authProvider": usesEmailAuth ? "email" : "phone",
             "createdAt": Timestamp()
         ]
-        .merging(authScaffoldFields(email: email, phone: phone)) { current, _ in current }
+        .merging(authScaffoldFields(email: email, phone: phone, provider: usesEmailAuth ? "email" : "phone")) { current, _ in current }
 
         if let coordinate = locationManager.currentCoordinate {
             userData["lastAreaLatitude"] = (coordinate.latitude * 20).rounded() / 20
@@ -304,7 +482,9 @@ final class UserAccountService: ObservableObject {
         UserDefaults.standard.set(true, forKey: "isRegistered")
         UserDefaults.standard.set(true, forKey: Self.registrationPendingApprovalKey)
         UserDefaults.standard.set(identityVerificationStatus, forKey: "identityVerificationStatus")
+        hasFirestoreProfile = true
         hasActiveSession = true
+        isFirebaseSignedIn = true
 
         locationManager.syncLastKnownArea()
         AppPushNotificationManager.shared.syncCurrentUserPushState(
@@ -332,43 +512,12 @@ final class UserAccountService: ObservableObject {
         phone: String,
         locationManager: AppLocationManager
     ) async throws {
-        guard FirebaseApp.app() != nil,
-              let userId = Auth.auth().currentUser?.uid else {
-            throw UserAccountError.notSignedIn
-        }
-
-        try verifyAuthPhoneMatchesEntered(phone)
-
-        let snapshot = try await Firestore.firestore()
-            .collection("users")
-            .document(userId)
-            .getDocument()
-
-        guard let data = snapshot.data() else {
-            try Auth.auth().signOut()
-            throw UserAccountError.accountNotFound
-        }
-
-        let profileEmail = Self.normalizedEmail(data["email"] as? String ?? data["loginEmail"] as? String ?? "")
-        let profilePhone = Self.normalizedPhone(data["phone"] as? String ?? data["loginPhone"] as? String ?? "")
-
-        guard profileEmail == Self.normalizedEmail(email),
-              profilePhone == Self.normalizedPhone(phone) else {
-            try Auth.auth().signOut()
-            throw UserAccountError.credentialsMismatch
-        }
-
-        UserDefaults.standard.set(userId, forKey: "currentUserId")
-        UserDefaults.standard.set(true, forKey: "isRegistered")
-        UserDefaults.standard.set(data["identityVerificationStatus"] as? String ?? "notSubmitted", forKey: "identityVerificationStatus")
-        hasActiveSession = true
-
-        locationManager.syncLastKnownArea()
-        AppPushNotificationManager.shared.syncCurrentUserPushState(
-            area: locationManager.generalArea,
-            locationGroupKey: locationManager.locationGroupKey
+        try await finalizeAuthenticationAfterVerify(
+            email: email,
+            phone: phone,
+            locationManager: locationManager,
+            requireExistingProfile: true
         )
-        startListeningToCurrentUser()
     }
 
     func refreshOperatorStatus() async {
@@ -434,6 +583,7 @@ final class UserAccountService: ObservableObject {
         case accountAlreadyExists
         case credentialsMismatch
         case phoneMismatch
+        case emailMismatch
 
         var errorDescription: String? {
             switch self {
@@ -442,15 +592,17 @@ final class UserAccountService: ObservableObject {
             case .operatorAuthenticationFailed:
                 return "כניסת מפעיל נכשלה."
             case .notSignedIn:
-                return "יש להשלים אימות טלפון לפני המשך."
+                return "יש להשלים אימות לפני המשך."
             case .accountNotFound:
-                return "לא נמצא חשבון. הירשם קודם."
+                return "לא נמצא חשבון עם הפרטים האלה. בחר/י «הרשמה» ליצירת חשבון חדש."
             case .accountAlreadyExists:
                 return "המספר כבר רשום. השתמש בהתחברות."
             case .credentialsMismatch:
                 return "האימייל או הטלפון לא תואמים לחשבון."
             case .phoneMismatch:
                 return "מספר הטלפון לא תואם לאימות SMS."
+            case .emailMismatch:
+                return "כתובת האימייל לא תואמת לאימות המייל."
             }
         }
     }
@@ -463,6 +615,12 @@ final class UserAccountService: ObservableObject {
 
     func startListeningToCurrentUser() {
         guard FirebaseApp.app() != nil else {
+            loadLocalProfile()
+            return
+        }
+
+        guard Auth.auth().currentUser != nil else {
+            stopListening()
             loadLocalProfile()
             return
         }
@@ -492,11 +650,15 @@ final class UserAccountService: ObservableObject {
         listener = Firestore.firestore()
             .collection("users")
             .document(userId)
-            .addSnapshotListener { [weak self] snapshot, _ in
+            .addSnapshotListener { [weak self] snapshot, error in
                 Task { @MainActor in
                     guard let self, self.listeningUserId == userId else { return }
 
                     self.isLoadingProfile = false
+
+                    if error != nil {
+                        return
+                    }
 
                     guard let snapshot,
                           let data = snapshot.data() else {
@@ -562,41 +724,6 @@ final class UserAccountService: ObservableObject {
         #endif
     }
 
-    #if DEBUG
-    #if targetEnvironment(simulator)
-    func signInSimulatorWithDeveloperCode(_ code: String) -> Bool {
-        guard code == "Spivak3257" else { return false }
-
-        let userId = "simulator-development-user"
-        let profileData: [String: Any] = [
-            "userId": userId,
-            "firstName": "משתמש",
-            "lastName": "פיתוח",
-            "displayTitle": "משתמש פיתוח",
-            "phone": "",
-            "email": "",
-            "lastKnownArea": "קופנגן",
-            "identityDocumentSelected": true,
-            "identityVerificationStatus": "approved",
-            "canEnterApplication": true,
-            "phoneVerified": true,
-            "authProvider": "simulatorDevelopmentCode"
-        ]
-
-        UserDefaults.standard.set(userId, forKey: "currentUserId")
-        UserDefaults.standard.set(true, forKey: "isRegistered")
-        UserDefaults.standard.set("approved", forKey: "identityVerificationStatus")
-        UserDefaults.standard.set(profileData, forKey: "registeredUser")
-
-        currentProfile = RegisteredUserProfile(id: userId, data: profileData)
-        identityStatus = .approved
-        isOperatorAuthenticated = false
-        hasActiveSession = true
-        return true
-    }
-    #endif
-    #endif
-
     func signInOperatorLocally(email: String, phone: String) -> Bool {
         guard Self.isOperator(email: email, phone: phone) else { return false }
 
@@ -636,16 +763,16 @@ final class UserAccountService: ObservableObject {
     }
     #endif
 
-    func authScaffoldFields(email: String, phone: String) -> [String: Any] {
+    func authScaffoldFields(email: String, phone: String, provider: String = "phone") -> [String: Any] {
         [
             "loginEmail": email,
             "loginPhone": phone,
             "authEmailNormalized": Self.normalizedEmail(email),
             "authPhoneNormalized": Self.normalizedPhone(phone),
             "authMethodsPrepared": ["email", "phone"],
-            "emailVerified": false,
-            "phoneVerified": true,
-            "authProvider": "phone"
+            "emailVerified": provider == "email",
+            "phoneVerified": provider == "phone",
+            "authProvider": provider
         ]
     }
 

@@ -7,14 +7,20 @@ struct LoginView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var accountService: UserAccountService
     @EnvironmentObject private var locationManager: AppLocationManager
+    @EnvironmentObject private var pushManager: AppPushNotificationManager
     @ObservedObject private var phoneAuth = PhoneAuthService.shared
+    @ObservedObject private var emailAuth = EmailAuthService.shared
+
+    var showsBackToRegistration = true
+    var onBack: (() -> Void)?
 
     @State private var email = ""
     @State private var phone = ""
+    @State private var authMethod: AuthVerificationMethod = .email
     @State private var showVerification = false
     @State private var errorMessage = ""
     @State private var isSendingCode = false
-    @State private var developerCode = ""
+    @State private var robotVerificationConfirmed = false
 
     private var trimmedEmail: String {
         email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -29,20 +35,34 @@ struct LoginView: View {
     }
 
     private var canSendCode: Bool {
-        isPhoneValid && isEmailValid && !isSendingCode
+        isPhoneValid && isEmailValid && !isSendingCode && robotVerificationConfirmed
     }
 
     var body: some View {
         Group {
             if showVerification {
-                PhoneVerificationView(
-                    phone: phone,
-                    onVerified: completeLogin,
-                    onBack: { showVerification = false }
-                )
+                verificationView
             } else {
                 loginForm
             }
+        }
+    }
+
+    @ViewBuilder
+    private var verificationView: some View {
+        switch authMethod {
+        case .phone:
+            PhoneVerificationView(
+                phone: phone,
+                onVerified: completeLogin,
+                onBack: { showVerification = false }
+            )
+        case .email:
+            EmailVerificationView(
+                email: trimmedEmail,
+                onVerified: completeLogin,
+                onBack: { showVerification = false }
+            )
         }
     }
 
@@ -58,12 +78,14 @@ struct LoginView: View {
                     .foregroundStyle(AppBrand.deepBlue)
                     .frame(maxWidth: .infinity, alignment: .center)
 
-                Text("משתמש מאושר ייכנס ישירות למסך הראשי אחרי אימות SMS")
+                Text("משתמש/ת קיים/ה — אימות מייל או SMS, ואז כניסה")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .multilineTextAlignment(.center)
                     .padding(.bottom, 8)
+
+                AuthMethodPicker(method: $authMethod)
 
                 TextField("אימייל", text: $email)
                     .keyboardType(.emailAddress)
@@ -91,20 +113,43 @@ struct LoginView: View {
                         .foregroundStyle(.red)
                 }
 
+                RobotVerificationConsent(isConfirmed: $robotVerificationConfirmed)
+                    .padding(.top, 4)
+
                 if !errorMessage.isEmpty {
                     Text(errorMessage)
                         .font(.caption)
                         .foregroundStyle(.red)
+
+                    if errorMessage.contains("התראות") {
+                        Button("פתח הגדרות → התראות") {
+                            pushManager.openSystemSettings()
+                        }
+                        .font(.caption.weight(.semibold))
+                        .buttonStyle(.plain)
+                    }
+                }
+
+                if !phoneAuth.sendStatusMessage.isEmpty, authMethod == .phone {
+                    Text(phoneAuth.sendStatusMessage)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                if !emailAuth.sendStatusMessage.isEmpty, authMethod == .email {
+                    Text(emailAuth.sendStatusMessage)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
 
                 Button {
-                    sendVerificationCode()
+                    sendVerification()
                 } label: {
                     Group {
                         if isSendingCode {
                             ProgressView().tint(.white)
                         } else {
-                            Text("שלח קוד אימות")
+                            Text(authMethod == .phone ? "שלח קוד SMS" : "שלח אימות למייל")
                         }
                     }
                     .font(.headline)
@@ -117,29 +162,6 @@ struct LoginView: View {
                 .buttonStyle(.plain)
                 .disabled(!canSendCode)
 
-                #if DEBUG
-                #if targetEnvironment(simulator)
-                Divider()
-                    .padding(.vertical, 4)
-
-                SecureField("קוד פיתוח", text: $developerCode)
-                    .textFieldStyle(.roundedBorder)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-
-                Button {
-                    signInWithDeveloperCode()
-                } label: {
-                    Text("כניסה עם קוד פיתוח")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 50)
-                }
-                .buttonStyle(.bordered)
-                .disabled(developerCode.isEmpty)
-                #endif
-                #endif
-
                 Spacer(minLength: 24)
             }
             .padding(24)
@@ -147,21 +169,33 @@ struct LoginView: View {
         .background(AppBrand.page)
         .navigationTitle("התחברות")
         .navigationBarTitleDisplayMode(.inline)
-        .authBackToolbar { dismiss() }
+        .modifier(LoginBackToolbar(show: showsBackToRegistration) {
+            if let onBack {
+                onBack()
+            } else {
+                dismiss()
+            }
+        })
     }
 
-    private func sendVerificationCode() {
+    private func sendVerification() {
         errorMessage = ""
         isSendingCode = true
 
         Task { @MainActor in
+            defer { isSendingCode = false }
+
             do {
-                try await phoneAuth.sendVerificationCode(to: phone)
+                switch authMethod {
+                case .phone:
+                    try await phoneAuth.sendVerificationCode(to: phone)
+                case .email:
+                    try await emailAuth.sendVerificationCode(to: trimmedEmail)
+                }
                 showVerification = true
             } catch {
                 errorMessage = error.localizedDescription
             }
-            isSendingCode = false
         }
     }
 
@@ -173,28 +207,25 @@ struct LoginView: View {
                     phone: phone,
                     locationManager: locationManager
                 )
-                dismiss()
             } catch {
-                errorMessage = error.localizedDescription
+                errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
                 showVerification = false
             }
         }
     }
+}
 
-    #if DEBUG
-    #if targetEnvironment(simulator)
-    private func signInWithDeveloperCode() {
-        errorMessage = ""
+private struct LoginBackToolbar: ViewModifier {
+    let show: Bool
+    let action: () -> Void
 
-        guard accountService.signInSimulatorWithDeveloperCode(developerCode) else {
-            errorMessage = "קוד הפיתוח שגוי."
-            return
+    func body(content: Content) -> some View {
+        if show {
+            content.authBackToolbar(action: action)
+        } else {
+            content
         }
-
-        dismiss()
     }
-    #endif
-    #endif
 }
 
 #Preview {

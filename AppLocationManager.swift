@@ -80,15 +80,65 @@ final class AppLocationManager: NSObject, ObservableObject, CLLocationManagerDel
 
         locationManager.delegate = self
         configureLocationManager()
+        restoreSavedCoordinateIfAvailable()
 
         #if targetEnvironment(simulator)
         applySimulatorDemoLocation()
-        #endif
-
+        #else
         if isAlwaysAuthorized {
             startBackgroundLocationTracking()
+            refreshLocationNow()
             syncLastKnownArea()
         }
+        #endif
+    }
+
+    private func restoreSavedCoordinateIfAvailable() {
+        let latitude = UserDefaults.standard.double(forKey: "lastKnownLatitude")
+        let longitude = UserDefaults.standard.double(forKey: "lastKnownLongitude")
+        guard latitude != 0, longitude != 0 else { return }
+        let saved = CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+        currentCoordinate = saved
+        lastPublishedCoordinate = saved
+    }
+
+    /// מבקש מיקום מיידי — חשוב לכפתור SOS כשהמשתמש לא זז מספיק ל-significant-change.
+    func refreshLocationNow() {
+        #if targetEnvironment(simulator)
+        applySimulatorDemoLocation()
+        return
+        #endif
+
+        guard isAlwaysAuthorized else { return }
+
+        locationManager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
+        locationManager.distanceFilter = kCLDistanceFilterNone
+        startContinuousLocationTracking()
+        locationManager.requestLocation()
+    }
+
+    func ensureCoordinateForSOS(timeout: TimeInterval = 10) async -> CLLocationCoordinate2D? {
+        if let currentCoordinate {
+            return currentCoordinate
+        }
+
+        if let saved = preferredMapCenter {
+            currentCoordinate = saved
+            return saved
+        }
+
+        refreshLocationNow()
+
+        let pollIntervalNanoseconds: UInt64 = 250_000_000
+        let attempts = Int((timeout * 1_000_000_000) / Double(pollIntervalNanoseconds))
+        for _ in 0..<attempts {
+            if let currentCoordinate {
+                return currentCoordinate
+            }
+            try? await Task.sleep(nanoseconds: pollIntervalNanoseconds)
+        }
+
+        return preferredMapCenter
     }
 
     func requestAlwaysAuthorization() {
@@ -137,6 +187,7 @@ final class AppLocationManager: NSObject, ObservableObject, CLLocationManagerDel
         }
 
         startBackgroundLocationTracking()
+        refreshLocationNow()
         syncLastKnownArea()
         #endif
     }
@@ -157,6 +208,7 @@ final class AppLocationManager: NSObject, ObservableObject, CLLocationManagerDel
         #else
         if authorizationStatus == .authorizedAlways {
             startBackgroundLocationTracking()
+            refreshLocationNow()
             syncLastKnownArea()
         } else {
             manager.stopUpdatingLocation()
@@ -171,6 +223,19 @@ final class AppLocationManager: NSObject, ObservableObject, CLLocationManagerDel
         }
     }
 
+    nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        Task { @MainActor [weak self] in
+            self?.handleLocationFailure(error)
+        }
+    }
+
+    private func handleLocationFailure(_ error: Error) {
+        guard (error as NSError).code != CLError.denied.rawValue else { return }
+        if currentCoordinate == nil, let saved = preferredMapCenter {
+            currentCoordinate = saved
+        }
+    }
+
     private func handleLocationUpdates(_ locations: [CLLocation]) {
         guard let location = locations.last(where: {
             $0.horizontalAccuracy >= 0 &&
@@ -182,10 +247,13 @@ final class AppLocationManager: NSObject, ObservableObject, CLLocationManagerDel
         let coordinate = location.coordinate
         let generalCoordinate = makeGeneralCoordinate(from: coordinate)
 
-        if activeSOSAlertId != nil ||
-            hasMovedEnough(from: lastPublishedCoordinate, to: coordinate, minimumMeters: 500) {
-            currentCoordinate = coordinate
-            lastPublishedCoordinate = coordinate
+        currentCoordinate = coordinate
+        lastPublishedCoordinate = coordinate
+
+        if activeSOSAlertId == nil, isContinuousTrackingActive {
+            locationManager.desiredAccuracy = kCLLocationAccuracyKilometer
+            locationManager.distanceFilter = 500
+            stopContinuousLocationTracking()
         }
 
         let currentArea = generalArea == "לא ידוע" ? "אזור נוכחי" : generalArea
@@ -359,9 +427,42 @@ final class AppLocationManager: NSObject, ObservableObject, CLLocationManagerDel
             .document(userId)
             .setData(data, merge: true)
 
+        syncPublicPresence(userId: userId, area: area, groupKey: groupKey, coordinate: coordinate)
+
         saveMovementHistoryIfNeeded(userId: userId, area: area, groupKey: groupKey, coordinate: coordinate)
 
         scheduleDebouncedPushSync(area: area, locationGroupKey: groupKey)
+    }
+
+    private func syncPublicPresence(
+        userId: String,
+        area: String,
+        groupKey: String,
+        coordinate: CLLocationCoordinate2D?
+    ) {
+        let identityStatus = UserDefaults.standard.string(forKey: "identityVerificationStatus") ?? "notSubmitted"
+        let registeredProfile = UserDefaults.standard.dictionary(forKey: "registeredUser")
+        let canEnterFromProfile = registeredProfile?["canEnterApplication"] as? Bool ?? false
+        let canEnter = identityStatus == "approved" && canEnterFromProfile
+
+        guard canEnter else { return }
+
+        var presence: [String: Any] = [
+            "userId": userId,
+            "lastKnownArea": area,
+            "locationGroupKey": groupKey,
+            "updatedAt": Timestamp()
+        ]
+
+        if let coordinate {
+            presence["lastAreaLatitude"] = coordinate.latitude
+            presence["lastAreaLongitude"] = coordinate.longitude
+        }
+
+        Firestore.firestore()
+            .collection("publicPresence")
+            .document(userId)
+            .setData(presence, merge: true)
     }
 
     private func scheduleDebouncedPushSync(area: String, locationGroupKey: String) {
@@ -539,58 +640,66 @@ final class AppLocationManager: NSObject, ObservableObject, CLLocationManagerDel
 
 struct AppRootView: View {
 
-    private static let oneTimeAuthResetKey = "oneTimeAuthReset_2026_07"
-
     @EnvironmentObject private var locationManager: AppLocationManager
     @EnvironmentObject private var pushManager: AppPushNotificationManager
     @EnvironmentObject private var accountService: UserAccountService
     @EnvironmentObject private var contactsManager: ContactsPermissionManager
 
     @State private var didBootstrap = false
+    @State private var authScreen: AuthScreen = .entry
+
+    private enum AuthScreen {
+        case entry
+        case login
+        case register
+    }
     @State private var foregroundRefreshTask: Task<Void, Never>?
+
+    private var isOnboardingComplete: Bool {
+        OnboardingGate.isLiveComplete(
+            pushManager: pushManager,
+            locationManager: locationManager,
+            contactsManager: contactsManager
+        )
+    }
 
     var body: some View {
         Group {
-            if !OnboardingGate.isComplete {
+            if !accountService.isFirebaseSignedIn {
+                postOnboardingAuthFlow
+            } else if !accountService.hasFirestoreProfile {
+                registrationResumeFlow
+            } else if !canEnterApplication {
+                identityGateView
+            } else if !isOnboardingComplete {
                 OnboardingPermissionsFlowView()
-            } else if !accountService.hasActiveSession {
-                AuthWelcomeView()
             } else if accountService.isOperatorAuthenticated {
                 OperatorRootView()
             } else if !locationManager.isAlwaysAuthorized {
                 LocationRequiredView()
             } else if !contactsManager.isOnboardingAuthorized {
                 ContactsPermissionView()
-            } else if canEnterApplication {
-                HomeView()
             } else {
-                switch accountService.identityStatus {
-                case .pending:
-                    IdentityWaitingApprovalView()
-                case .rejected:
-                    IdentityRejectedView()
-                case .notSubmitted, .approved:
-                    IdentityUploadView()
-                }
+                HomeView()
             }
         }
         .onAppear {
             guard !didBootstrap else { return }
             didBootstrap = true
 
-            if !UserDefaults.standard.bool(forKey: Self.oneTimeAuthResetKey) {
-                UserDefaults.standard.set(true, forKey: Self.oneTimeAuthResetKey)
-                accountService.resetForFreshAuthFlow()
-            }
-
             accountService.startAuthStateListener()
-            accountService.startListeningToCurrentUser()
+            accountService.clearStaleRegistrationLockIfNeeded()
+            pushManager.refreshAuthorizationStatus()
             contactsManager.refreshAuthorizationStatus()
             OnboardingGate.refreshCompletion(
                 pushManager: pushManager,
                 locationManager: locationManager,
                 contactsManager: contactsManager
             )
+
+            if accountService.isFirebaseSignedIn && accountService.hasFirestoreProfile {
+                accountService.startListeningToCurrentUser()
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             foregroundRefreshTask?.cancel()
@@ -612,6 +721,52 @@ struct AppRootView: View {
     private var canEnterApplication: Bool {
         accountService.canEnterApplication
     }
+
+    @ViewBuilder
+    private var identityGateView: some View {
+        switch accountService.identityStatus {
+        case .pending:
+            IdentityWaitingApprovalView()
+        case .rejected:
+            IdentityRejectedView()
+        case .notSubmitted:
+            IdentityUploadView()
+        case .approved:
+            IdentityWaitingApprovalView()
+        }
+    }
+
+    /// מסך בחירה → הרשמה או התחברות.
+    private var postOnboardingAuthFlow: some View {
+        NavigationStack {
+            Group {
+                switch authScreen {
+                case .entry:
+                    AuthEntryView(
+                        onRegister: { authScreen = .register },
+                        onLogin: { authScreen = .login }
+                    )
+                case .login:
+                    LoginView(
+                        showsBackToRegistration: true,
+                        onBack: { authScreen = .entry }
+                    )
+                case .register:
+                    RegistrationView(
+                        allowSwitchToLogin: true,
+                        onSwitchToLogin: { authScreen = .login }
+                    )
+                }
+            }
+        }
+    }
+
+    /// אימות הצליח אבל אין פרופיל — השלמת הרשמה (שם, מייל, טלפון).
+    private var registrationResumeFlow: some View {
+        NavigationStack {
+            RegistrationView(resumeAfterAuth: true)
+        }
+    }
 }
 
 private struct OperatorRootView: View {
@@ -619,96 +774,6 @@ private struct OperatorRootView: View {
     var body: some View {
         NavigationStack {
             AdminApprovalsView()
-        }
-    }
-}
-
-private struct OperatorAccessView: View {
-
-    @EnvironmentObject private var accountService: UserAccountService
-    @State private var email = ""
-    @State private var phone = ""
-    @State private var isSigningIn = false
-    @State private var errorMessage = ""
-    @State private var didSignIn = false
-
-    private var canSignIn: Bool {
-        email.contains("@") && phone.count == 10 && !isSigningIn
-    }
-
-    var body: some View {
-        VStack(spacing: 18) {
-            Image(systemName: "checkmark.shield.fill")
-                .font(.system(size: 54))
-                .foregroundStyle(.blue)
-
-            Text("כניסת מפעיל")
-                .font(.title2)
-                .fontWeight(.bold)
-
-            Text("התחבר קודם עם חשבון מפעיל דרך מסך ההתחברות, ואז אשר כאן.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-
-            TextField("אימייל מפעיל", text: $email)
-                .keyboardType(.emailAddress)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .textFieldStyle(.roundedBorder)
-                .multilineTextAlignment(.leading)
-                .environment(\.layoutDirection, .rightToLeft)
-
-            TextField("טלפון מפעיל", text: $phone)
-                .keyboardType(.phonePad)
-                .textFieldStyle(.roundedBorder)
-                .multilineTextAlignment(.leading)
-                .environment(\.layoutDirection, .rightToLeft)
-
-            if !errorMessage.isEmpty {
-                Text(errorMessage)
-                    .font(.caption)
-                    .foregroundStyle(.red)
-                    .multilineTextAlignment(.center)
-            }
-
-            Button {
-                signInAsOperator()
-            } label: {
-                if isSigningIn {
-                    ProgressView()
-                        .frame(maxWidth: .infinity)
-                } else {
-                    Text("היכנס כמפעיל")
-                        .frame(maxWidth: .infinity)
-                }
-            }
-            .buttonStyle(.borderedProminent)
-            .disabled(!canSignIn)
-
-            Spacer()
-        }
-        .padding(24)
-        .background(Color(.systemGroupedBackground))
-        .navigationTitle("מפעיל")
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(isPresented: $didSignIn) {
-            AdminApprovalsView()
-        }
-    }
-
-    private func signInAsOperator() {
-        isSigningIn = true
-        errorMessage = ""
-
-        Task { @MainActor in
-            do {
-                try await accountService.authenticateOperator(email: email, phone: phone)
-                didSignIn = true
-            } catch {
-                errorMessage = error.localizedDescription
-            }
-            isSigningIn = false
         }
     }
 }

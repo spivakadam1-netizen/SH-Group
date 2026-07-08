@@ -17,6 +17,10 @@ struct PeopleMapView: View {
     @State private var lastMapCenterUpdateAt: Date = .distantPast
     @State private var snapshotDebounceTask: Task<Void, Never>?
 
+    private var totalUsers: Int {
+        areaCounts.reduce(0) { $0 + $1.count }
+    }
+
     var body: some View {
         ZStack {
             Map(coordinateRegion: $mapRegion, annotationItems: areaCounts) { areaCount in
@@ -109,6 +113,12 @@ struct PeopleMapView: View {
                 Text("מפת נוכחות")
                     .font(.headline)
 
+                if totalUsers > 0 {
+                    Text("סה\"כ \(totalUsers) משתמשים ב-\(areaCounts.count) ערים")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
                 if !errorMessage.isEmpty {
                     Text(errorMessage)
                         .font(.caption)
@@ -135,7 +145,7 @@ struct PeopleMapView: View {
         }
 
         listener = Firestore.firestore()
-            .collection("users")
+            .collection("publicPresence")
             .addSnapshotListener { snapshot, error in
                 snapshotDebounceTask?.cancel()
                 snapshotDebounceTask = Task {
@@ -151,14 +161,14 @@ struct PeopleMapView: View {
                         isLoading = false
 
                         if let error {
-                            areaCounts = AreaCount.localFallbackWithTestUsers()
-                            errorMessage = "שגיאה בטעינת המפה: \(error.localizedDescription)"
+                            areaCounts = []
+                            errorMessage = FirestoreErrorMessages.friendly(error)
                             return
                         }
 
-                        areaCounts = aggregated.isEmpty ? AreaCount.localFallbackWithTestUsers() : aggregated
+                        areaCounts = aggregated
                         if aggregated.isEmpty {
-                            errorMessage = "אין עדיין נתוני מיקום כלליים"
+                            errorMessage = "אין עדיין משתמשים עם מיקום כללי"
                         } else {
                             errorMessage = ""
                         }

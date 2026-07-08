@@ -17,6 +17,7 @@ struct IsraelaApp: App {
 
         if Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil {
             FirebaseApp.configure()
+            Auth.auth().languageCode = "he"
             _ = Auth.auth()
             configurePhoneAuthForDevelopment()
             AppPushNotificationManager.shared.configureFirebaseMessagingIfAvailable()
@@ -41,6 +42,16 @@ struct IsraelaApp: App {
                 .environmentObject(contactsManager)
                 .environment(\.layoutDirection, .rightToLeft)
                 .environment(\.locale, Locale(identifier: "he_IL"))
+                .background(AuthPresentationAnchorView())
+                .onOpenURL { url in
+                    guard FirebaseApp.app() != nil else { return }
+                    if EmailAuthService.shared.handleIncomingLink(url) { return }
+                    _ = Auth.auth().canHandle(url)
+                }
+                .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+                    guard let url = activity.webpageURL else { return }
+                    _ = EmailAuthService.shared.handleIncomingLink(url)
+                }
         }
     }
 }

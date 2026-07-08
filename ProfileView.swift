@@ -61,6 +61,17 @@ struct ProfileView: View {
             )
 
             nicknameSection(profile)
+
+            Button(role: .destructive) {
+                accountService.resetForFreshAuthFlow()
+            } label: {
+                Label("התנתקות", systemImage: "rectangle.portrait.and.arrow.right")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 50)
+            }
+            .buttonStyle(.bordered)
+            .padding(.top, 8)
         }
         .textSelection(.enabled)
     }

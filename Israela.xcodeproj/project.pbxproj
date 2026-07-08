@@ -15,7 +15,13 @@
 		B2ADF08B2FD4507800C4C6F4 /* IsraelaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2ADF08A2FD4507600C4C6F4 /* IsraelaApp.swift */; };
 		B2ADMIN12FF100000C4C6F4 /* AdminApprovalsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2ADMIN22FF100000C4C6F4 /* AdminApprovalsView.swift */; };
 		B2ASSET02FD6000000C4C6F4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B2ASSET12FD6000000C4C6F4 /* Assets.xcassets */; };
-		B2AUTH012FF400000C4C6F4 /* AuthWelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2AUTH022FF400000C4C6F4 /* AuthWelcomeView.swift */; };
+		B2AUTHA12FF900000C4C6F4 /* AuthPresentationAnchor.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2AUTHA22FF900000C4C6F4 /* AuthPresentationAnchor.swift */; };
+		B2AUTHM12FFA00000C4C6F4 /* AuthMethodPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2AUTHM22FFA00000C4C6F4 /* AuthMethodPicker.swift */; };
+		B2EMAIL12FFA00000C4C6F4 /* EmailAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2EMAIL22FFA00000C4C6F4 /* EmailAuthService.swift */; };
+		B2EMCD12FFB00000C4C6F4 /* EmailCodeVerificationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2EMCD22FFB00000C4C6F4 /* EmailCodeVerificationView.swift */; };
+		B2SIX012FFB00000C4C6F4 /* SixDigitCodeField.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2SIX022FFB00000C4C6F4 /* SixDigitCodeField.swift */; };
+		B2FS012FFC00000C4C6F4 /* FirestoreErrorMessages.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2FS022FFC00000C4C6F4 /* FirestoreErrorMessages.swift */; };
+		B2EMLV12FFC00000C4C6F4 /* EmailLinkVerificationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2EMLV22FFC00000C4C6F4 /* EmailLinkVerificationView.swift */; };
 		B2AVAL012FF400000C4C6F4 /* AuthValidation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2AVAL022FF400000C4C6F4 /* AuthValidation.swift */; };
 		B2CONT012FF200000C4C6F4 /* ContactsPermissionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2CONT022FF200000C4C6F4 /* ContactsPermissionManager.swift */; };
 		B2CONT032FF200000C4C6F4 /* ContactsPermissionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2CONT042FF200000C4C6F4 /* ContactsPermissionView.swift */; };
@@ -28,7 +34,10 @@
 		B2FRND012FF300000C4C6F4 /* FriendsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2FRND022FF300000C4C6F4 /* FriendsViews.swift */; };
 		B2GOOG012FEA00000C4C6F4 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = B2GOOG022FEA00000C4C6F4 /* GoogleService-Info.plist */; };
 		B2LOC0012FD7000000C4C6F4 /* AppLocationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2LOC0022FD7000000C4C6F4 /* AppLocationManager.swift */; };
-		B2LOGIN012FF400000C4C6F4 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2LOGIN022FF400000C4C6F4 /* LoginView.swift */; };
+		B2CHAT012FF800000C4C6F4 /* FriendChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2CHAT022FF800000C4C6F4 /* FriendChatView.swift */; };
+		B2ROBOT12FF800000C4C6F4 /* RobotVerificationConsent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2ROBOT22FF800000C4C6F4 /* RobotVerificationConsent.swift */; };
+        B2LOGIN012FF400000C4C6F4 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2LOGIN022FF400000C4C6F4 /* LoginView.swift */; };
+		B2AUTHE12FF900000C4C6F5 /* AuthEntryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2AUTHE22FF900000C4C6F5 /* AuthEntryView.swift */; };
 		B2LOGO012FE900000C4C6F4 /* LogoMarkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2LOGO022FE900000C4C6F4 /* LogoMarkView.swift */; };
 		B2MAP0012FD8000000C4C6F4 /* PeopleMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2MAP0022FD8000000C4C6F4 /* PeopleMapView.swift */; };
 		B2PHONE012FF400000C4C6F4 /* PhoneAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2PHONE022FF400000C4C6F4 /* PhoneAuthService.swift */; };
@@ -48,7 +57,13 @@
 		B2ADF08A2FD4507600C4C6F4 /* IsraelaApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IsraelaApp.swift; sourceTree = "<group>"; };
 		B2ADMIN22FF100000C4C6F4 /* AdminApprovalsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminApprovalsView.swift; sourceTree = "<group>"; };
 		B2ASSET12FD6000000C4C6F4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		B2AUTH022FF400000C4C6F4 /* AuthWelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthWelcomeView.swift; sourceTree = "<group>"; };
+		B2AUTHA22FF900000C4C6F4 /* AuthPresentationAnchor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthPresentationAnchor.swift; sourceTree = "<group>"; };
+		B2AUTHM22FFA00000C4C6F4 /* AuthMethodPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthMethodPicker.swift; sourceTree = "<group>"; };
+		B2EMAIL22FFA00000C4C6F4 /* EmailAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmailAuthService.swift; sourceTree = "<group>"; };
+		B2EMCD22FFB00000C4C6F4 /* EmailCodeVerificationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmailCodeVerificationView.swift; sourceTree = "<group>"; };
+		B2SIX022FFB00000C4C6F4 /* SixDigitCodeField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SixDigitCodeField.swift; sourceTree = "<group>"; };
+		B2FS022FFC00000C4C6F4 /* FirestoreErrorMessages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirestoreErrorMessages.swift; sourceTree = "<group>"; };
+		B2EMLV22FFC00000C4C6F4 /* EmailLinkVerificationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmailLinkVerificationView.swift; sourceTree = "<group>"; };
 		B2AVAL022FF400000C4C6F4 /* AuthValidation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthValidation.swift; sourceTree = "<group>"; };
 		B2CONT022FF200000C4C6F4 /* ContactsPermissionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactsPermissionManager.swift; sourceTree = "<group>"; };
 		B2CONT042FF200000C4C6F4 /* ContactsPermissionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactsPermissionView.swift; sourceTree = "<group>"; };
@@ -56,7 +71,10 @@
 		B2FRND022FF300000C4C6F4 /* FriendsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendsViews.swift; sourceTree = "<group>"; };
 		B2GOOG022FEA00000C4C6F4 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		B2LOC0022FD7000000C4C6F4 /* AppLocationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLocationManager.swift; sourceTree = "<group>"; };
+		B2CHAT022FF800000C4C6F4 /* FriendChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendChatView.swift; sourceTree = "<group>"; };
+		B2ROBOT22FF800000C4C6F4 /* RobotVerificationConsent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RobotVerificationConsent.swift; sourceTree = "<group>"; };
 		B2LOGIN022FF400000C4C6F4 /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
+		B2AUTHE22FF900000C4C6F5 /* AuthEntryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthEntryView.swift; sourceTree = "<group>"; };
 		B2LOGO022FE900000C4C6F4 /* LogoMarkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogoMarkView.swift; sourceTree = "<group>"; };
 		B2MAP0022FD8000000C4C6F4 /* PeopleMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeopleMapView.swift; sourceTree = "<group>"; };
 		B2PHONE022FF400000C4C6F4 /* PhoneAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneAuthService.swift; sourceTree = "<group>"; };
@@ -88,8 +106,17 @@
 			children = (
 				B2ADF08A2FD4507600C4C6F4 /* IsraelaApp.swift */,
 				B2AVAL022FF400000C4C6F4 /* AuthValidation.swift */,
-				B2AUTH022FF400000C4C6F4 /* AuthWelcomeView.swift */,
+				B2AUTHA22FF900000C4C6F4 /* AuthPresentationAnchor.swift */,
+				B2AUTHE22FF900000C4C6F5 /* AuthEntryView.swift */,
+				B2AUTHM22FFA00000C4C6F4 /* AuthMethodPicker.swift */,
+				B2EMAIL22FFA00000C4C6F4 /* EmailAuthService.swift */,
+				B2EMCD22FFB00000C4C6F4 /* EmailCodeVerificationView.swift */,
+				B2SIX022FFB00000C4C6F4 /* SixDigitCodeField.swift */,
+				B2FS022FFC00000C4C6F4 /* FirestoreErrorMessages.swift */,
+				B2EMLV22FFC00000C4C6F4 /* EmailLinkVerificationView.swift */,
 				B2ONBD022FF600000C4C6F4 /* OnboardingPermissionsFlowView.swift */,
+				B2CHAT022FF800000C4C6F4 /* FriendChatView.swift */,
+				B2ROBOT22FF800000C4C6F4 /* RobotVerificationConsent.swift */,
 				B2LOGIN022FF400000C4C6F4 /* LoginView.swift */,
 				B2PHONE022FF400000C4C6F4 /* PhoneAuthService.swift */,
 				B2PHVER22FF400000C4C6F4 /* PhoneVerificationView.swift */,
@@ -207,7 +234,16 @@
 			files = (
 				B2ADF08B2FD4507800C4C6F4 /* IsraelaApp.swift in Sources */,
 				B2AVAL012FF400000C4C6F4 /* AuthValidation.swift in Sources */,
-				B2AUTH012FF400000C4C6F4 /* AuthWelcomeView.swift in Sources */,
+				B2AUTHA12FF900000C4C6F4 /* AuthPresentationAnchor.swift in Sources */,
+				B2AUTHE12FF900000C4C6F5 /* AuthEntryView.swift in Sources */,
+				B2AUTHM12FFA00000C4C6F4 /* AuthMethodPicker.swift in Sources */,
+				B2EMAIL12FFA00000C4C6F4 /* EmailAuthService.swift in Sources */,
+				B2EMCD12FFB00000C4C6F4 /* EmailCodeVerificationView.swift in Sources */,
+				B2SIX012FFB00000C4C6F4 /* SixDigitCodeField.swift in Sources */,
+				B2FS012FFC00000C4C6F4 /* FirestoreErrorMessages.swift in Sources */,
+				B2EMLV12FFC00000C4C6F4 /* EmailLinkVerificationView.swift in Sources */,
+				B2CHAT012FF800000C4C6F4 /* FriendChatView.swift in Sources */,
+				B2ROBOT12FF800000C4C6F4 /* RobotVerificationConsent.swift in Sources */,
 				B2LOGIN012FF400000C4C6F4 /* LoginView.swift in Sources */,
 				B2PHONE012FF400000C4C6F4 /* PhoneAuthService.swift in Sources */,
 				B2PHVER12FF400000C4C6F4 /* PhoneVerificationView.swift in Sources */,
@@ -365,7 +401,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_FirebaseAppDelegateProxyEnabled = NO;
+				INFOPLIST_KEY_FirebaseAppDelegateProxyEnabled = YES;
 				INFOPLIST_KEY_NSContactsUsageDescription = "ישראלה מבקשת גישה לאנשי הקשר כדי למצוא חברים שכבר משתמשים באפליקציה.";
 				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "ישראלה דורשת מיקום תמידי כדי לשלוח ולקבל קריאות SOS לפי אזור גם כשהאפליקציה לא פתוחה.";
 				INFOPLIST_KEY_NSLocationAlwaysUsageDescription = "ישראלה דורשת מיקום תמידי כדי לשלוח ולקבל קריאות SOS לפי אזור גם כשהאפליקציה לא פתוחה.";
@@ -417,7 +453,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_FirebaseAppDelegateProxyEnabled = NO;
+				INFOPLIST_KEY_FirebaseAppDelegateProxyEnabled = YES;
 				INFOPLIST_KEY_NSContactsUsageDescription = "ישראלה מבקשת גישה לאנשי הקשר כדי למצוא חברים שכבר משתמשים באפליקציה.";
 				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "ישראלה דורשת מיקום תמידי כדי לשלוח ולקבל קריאות SOS לפי אזור גם כשהאפליקציה לא פתוחה.";
 				INFOPLIST_KEY_NSLocationAlwaysUsageDescription = "ישראלה דורשת מיקום תמידי כדי לשלוח ולקבל קריאות SOS לפי אזור גם כשהאפליקציה לא פתוחה.";

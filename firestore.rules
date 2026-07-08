@@ -20,8 +20,14 @@ service cloud.firestore {
 
     function isApprovedUser() {
       return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
         && userDoc(request.auth.uid).identityVerificationStatus == 'approved'
         && userDoc(request.auth.uid).canEnterApplication == true;
+    }
+
+    function isApprovedPresenceDoc() {
+      return resource.data.get('canEnterApplication', false) == true
+        && resource.data.get('identityVerificationStatus', '') == 'approved';
     }
 
     function protectedApprovalFields() {
@@ -59,7 +65,10 @@ service cloud.firestore {
     function validNewUser() {
       return request.resource.data.identityVerificationStatus == 'notSubmitted'
         && request.resource.data.canEnterApplication == false
-        && request.resource.data.phoneVerified == true
+        && (
+          request.resource.data.phoneVerified == true
+          || request.resource.data.emailVerified == true
+        )
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.identityDocumentSelected == false;
     }
@@ -71,8 +80,24 @@ service cloud.firestore {
       return alertKey != '' && userKey != '' && alertKey == userKey;
     }
 
+    function isFriendRequestParticipant() {
+      return isSignedIn() && (
+        request.auth.uid in resource.data.get('participants', [])
+        || resource.data.fromUserId == request.auth.uid
+        || resource.data.toUserId == request.auth.uid
+      );
+    }
+
+    function isChatParticipant(chatId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/chats/$(chatId))
+        && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+    }
+
     match /users/{userId} {
-      allow read: if isOwner(userId) || isOperator();
+      allow read: if isOwner(userId)
+        || isOperator()
+        || (isApprovedUser() && isApprovedPresenceDoc());
       allow create: if isOwner(userId) && validNewUser();
       allow update: if isOwner(userId) && ownerCannotChangeProtectedFields();
       allow delete: if false;
@@ -80,6 +105,38 @@ service cloud.firestore {
       match /movementHistory/{docId} {
         allow read: if isOwner(userId) || isOperator();
         allow create: if isOwner(userId);
+        allow update, delete: if false;
+      }
+    }
+
+    match /publicPresence/{userId} {
+      allow read: if isApprovedUser() || isOperator();
+      allow create, update: if isOwner(userId) && isApprovedUser();
+      allow delete: if isOwner(userId) || isOperator();
+    }
+
+    match /friendRequests/{requestId} {
+      allow read: if isFriendRequestParticipant() || isOperator();
+      allow create: if isSignedIn()
+        && request.resource.data.fromUserId == request.auth.uid
+        && request.auth.uid in request.resource.data.get('participants', []);
+      allow update: if isFriendRequestParticipant() || isOperator();
+      allow delete: if false;
+    }
+
+    match /chats/{chatId} {
+      allow read: if isChatParticipant(chatId);
+      allow create: if isSignedIn()
+        && request.auth.uid in request.resource.data.participants;
+      allow update: if isChatParticipant(chatId);
+
+      match /messages/{messageId} {
+        allow read: if isChatParticipant(chatId);
+        allow create: if isChatParticipant(chatId)
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000;
         allow update, delete: if false;
       }
     }

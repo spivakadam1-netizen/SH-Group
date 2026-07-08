@@ -21,6 +21,20 @@ enum OnboardingGate {
         UserDefaults.standard.bool(forKey: completionKey)
     }
 
+    static func isLiveComplete(
+        pushManager: AppPushNotificationManager,
+        locationManager: AppLocationManager,
+        contactsManager: ContactsPermissionManager
+    ) -> Bool {
+        let ready =
+            pushManager.canReceiveNotifications &&
+            locationManager.isAlwaysAuthorized &&
+            contactsManager.isOnboardingAuthorized
+
+        UserDefaults.standard.set(ready, forKey: completionKey)
+        return ready
+    }
+
     static func refreshCompletion(
         pushManager: AppPushNotificationManager,
         locationManager: AppLocationManager,

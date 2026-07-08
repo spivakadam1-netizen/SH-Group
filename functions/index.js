@@ -1,4 +1,5 @@
 const admin = require("firebase-admin");
+const crypto = require("crypto");
 const {logger} = require("firebase-functions");
 const {onDocumentCreated} = require("firebase-functions/v2/firestore");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
@@ -300,6 +301,116 @@ exports.verifyAdminPin = onCall(async (request) => {
   throw new HttpsError("permission-denied", "כניסה באמצעות PIN בוטלה. יש להתחבר עם Google.");
 });
 
+exports.sendEmailAuthCode = onCall(async (request) => {
+  const email = normalizeEmail(request.data?.email);
+  if (!email || !email.includes("@")) {
+    throw new HttpsError("invalid-argument", "כתובת אימייל לא תקינה.");
+  }
+
+  const emailKey = hashEmail(email);
+  const code = String(crypto.randomInt(100000, 1000000));
+  const codeHash = hashCode(code);
+  const expiresAt = admin.firestore.Timestamp.fromDate(
+    new Date(Date.now() + 10 * 60 * 1000),
+  );
+
+  await db.collection("emailAuthCodes").doc(emailKey).set({
+    email,
+    codeHash,
+    expiresAt,
+    attempts: 0,
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+  });
+
+  const delivery = await deliverEmailAuthCode(email, code);
+  if (!delivery.sent) {
+    await db.collection("emailAuthCodes").doc(emailKey).delete();
+    throw new HttpsError(
+      "failed-precondition",
+      delivery.reason || "שליחת מייל לא הוגדרה בשרת.",
+    );
+  }
+
+  logger.info("Email auth code sent.", {email, channel: delivery.channel});
+  return {success: true, configured: true, channel: delivery.channel};
+});
+
+exports.verifyEmailAuthCode = onCall(async (request) => {
+  const email = normalizeEmail(request.data?.email);
+  const code = String(request.data?.code || "").trim();
+
+  if (!email || !email.includes("@")) {
+    throw new HttpsError("invalid-argument", "כתובת אימייל לא תקינה.");
+  }
+  if (!/^\d{6}$/.test(code)) {
+    throw new HttpsError("invalid-argument", "קוד האימות חייב להיות 6 ספרות.");
+  }
+
+  const emailKey = hashEmail(email);
+  const docRef = db.collection("emailAuthCodes").doc(emailKey);
+  const snapshot = await docRef.get();
+  if (!snapshot.exists) {
+    throw new HttpsError("not-found", "לא נמצא קוד פעיל. שלח/י קוד מחדש.");
+  }
+
+  const data = snapshot.data() || {};
+  const attempts = Number(data.attempts || 0);
+  if (attempts >= 5) {
+    await docRef.delete();
+    throw new HttpsError("permission-denied", "יותר מדי ניסיונות. שלח/י קוד מחדש.");
+  }
+
+  const expiresAt = data.expiresAt?.toDate?.();
+  if (!expiresAt || expiresAt.getTime() < Date.now()) {
+    await docRef.delete();
+    throw new HttpsError("deadline-exceeded", "פג תוקף הקוד. שלח/י קוד מחדש.");
+  }
+
+  if (hashCode(code) !== data.codeHash) {
+    await docRef.set({attempts: attempts + 1}, {merge: true});
+    logger.warn("Email auth code mismatch.", {email, attempts: attempts + 1});
+    throw new HttpsError("permission-denied", "קוד האימות שגוי.");
+  }
+
+  const oneTimePassword = crypto.randomBytes(24).toString("base64url");
+
+  try {
+    let existingUser;
+    try {
+      existingUser = await admin.auth().getUserByEmail(email);
+    } catch (lookupError) {
+      if (lookupError.code !== "auth/user-not-found") {
+        logger.error("getUserByEmail failed during email verify.", {email, lookupError});
+        throw lookupError;
+      }
+      existingUser = null;
+    }
+
+    if (existingUser) {
+      await admin.auth().updateUser(existingUser.uid, {
+        emailVerified: true,
+        password: oneTimePassword,
+      });
+    } else {
+      await admin.auth().createUser({
+        email,
+        emailVerified: true,
+        password: oneTimePassword,
+      });
+    }
+  } catch (error) {
+    logger.error("Failed to prepare Firebase Auth user after code verify.", {email, error});
+    throw new HttpsError(
+      "internal",
+      "הקוד אומת, אבל הכניסה נכשלה בשרת. נסה/י «שלח קוד חדש».",
+    );
+  }
+
+  await docRef.delete();
+
+  return {success: true, email, oneTimePassword};
+});
+
 exports.authorizeWebOperator = onCall(async (request) => {
   if (!request.auth?.uid || !request.auth.token.email) {
     throw new HttpsError("unauthenticated", "יש להתחבר עם חשבון Google.");
@@ -442,4 +553,62 @@ async function markPushResult(alertId, successCount, failureCount, status) {
     pushSuccessCount: successCount,
     pushFailureCount: failureCount,
   }, {merge: true});
+}
+
+function hashEmail(email) {
+  return crypto.createHash("sha256").update(normalizeEmail(email)).digest("hex");
+}
+
+function hashCode(code) {
+  return crypto.createHash("sha256").update(String(code)).digest("hex");
+}
+
+async function deliverEmailAuthCode(email, code) {
+  const subject = "קוד אימות ישראלה";
+  const text = `קוד האימות שלך לישראלה: ${code}\n\n6 ספרות אקראיות — תקף 10 דקות.\nאם לא ביקשת קוד — התעלם/י מהודעה זו.`;
+  const html = `
+    <div dir="rtl" style="font-family:Arial,sans-serif;line-height:1.6">
+      <h2>ישראלה — אימות מייל</h2>
+      <p>קוד האימות שלך (6 ספרות):</p>
+      <p style="font-size:32px;font-weight:bold;letter-spacing:6px">${code}</p>
+      <p>הקוד אקראי ומאמת שהמייל שלך אמיתי. תקף 10 דקות.</p>
+      <p style="color:#666">אם לא ביקשת קוד — התעלם/י מהודעה זו.</p>
+    </div>
+  `;
+
+  const smtpHost = String(process.env.SMTP_HOST || "").trim();
+  const smtpUser = String(process.env.SMTP_USER || "").trim();
+  const smtpPass = String(process.env.SMTP_PASS || "").trim();
+  const smtpFrom = String(process.env.SMTP_FROM || smtpUser || "").trim();
+
+  if (smtpHost && smtpUser && smtpPass) {
+    try {
+      const nodemailer = require("nodemailer");
+      const transporter = nodemailer.createTransport({
+        host: smtpHost,
+        port: Number(process.env.SMTP_PORT || 587),
+        secure: String(process.env.SMTP_SECURE || "false") === "true",
+        auth: {user: smtpUser, pass: smtpPass},
+      });
+      await transporter.sendMail({
+        from: smtpFrom,
+        to: email,
+        subject,
+        text,
+        html,
+      });
+      return {sent: true, channel: "smtp"};
+    } catch (error) {
+      logger.error("SMTP email delivery failed.", {email, error});
+      return {
+        sent: false,
+        reason: "שליחת המייל נכשלה (SMTP). בדוק/י הגדרות SMTP ב-Firebase Functions.",
+      };
+    }
+  }
+
+  return {
+    sent: false,
+    reason: "שליחת מייל לא הוגדרה. הגדר/י SMTP_HOST, SMTP_USER, SMTP_PASS ב-Firebase Functions.",
+  };
 }

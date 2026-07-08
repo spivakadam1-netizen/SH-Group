@@ -49,6 +49,12 @@ struct HomeView: View {
                 VStack(spacing: 0) {
                     topBar
 
+                    if showServerWarning {
+                        serverConnectionBanner
+                            .padding(.horizontal, 16)
+                            .padding(.bottom, 6)
+                    }
+
                     activeTabContent
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -76,6 +82,7 @@ struct HomeView: View {
                 }
             }
             .onAppear {
+                locationManager.refreshLocationNow()
                 startSOSListener()
             }
             .onDisappear {
@@ -94,6 +101,25 @@ struct HomeView: View {
                 openSOSAlertFromNotification(alertId: alertId)
             }
         }
+    }
+
+    private var showServerWarning: Bool {
+        !FirestoreErrorMessages.hasFirebaseAuthSession
+    }
+
+    private var serverConnectionBanner: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(.orange)
+            Text("לא מחובר/ת ל-Firebase — חלק מהפיצ'רים לא יעבדו")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.primary)
+                .multilineTextAlignment(.leading)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.orange.opacity(0.12))
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
     private var topBar: some View {
@@ -347,34 +373,38 @@ private struct SOSCountdownButtonContent: View {
 private extension HomeView {
     private func sendSOSAlert() {
         guard !isSendingSOS, !isProcessingSOS else { return }
-        let rawArea = locationManager.generalArea.trimmingCharacters(in: .whitespacesAndNewlines)
-        let coordinate = locationManager.currentCoordinate
-        let area = rawArea.isEmpty || rawArea == "לא ידוע" ? "אזור נוכחי" : rawArea
-        let locationGroupKey = AppLocationManager.makeLocationGroupKey(
-            area: area,
-            coordinate: coordinate.map { CLLocationCoordinate2D(latitude: ($0.latitude * 20).rounded() / 20, longitude: ($0.longitude * 20).rounded() / 20) }
-        )
 
-        guard coordinate != nil else {
-            statusMessage = "לא נמצא מיקום נוכחי. ודא שהמיקום מאושר ונסה שוב."
-            showResultAlert = true
-            return
-        }
+        Task { @MainActor in
+            isSendingSOS = true
+            defer { isSendingSOS = false }
 
-        isSendingSOS = true
-        statusMessage = ""
+            guard let coordinate = await locationManager.ensureCoordinateForSOS() else {
+                statusMessage = "לא נמצא מיקום. ודא שהרשאת מיקום «תמיד» פעילה בהגדרות → ישראלה → מיקום."
+                showResultAlert = true
+                return
+            }
 
-        let userId = UserDefaults.standard.string(forKey: "currentUserId") ?? "unknown"
-        let message = "ישראלי/ת בצרה בואו לעזור!"
-        let notificationBody = "לחץ לפתיחת מפת העזרה"
-        let createdAt = Date()
-        let expiresAt = Date().addingTimeInterval(60 * 60)
+            let rawArea = locationManager.generalArea.trimmingCharacters(in: .whitespacesAndNewlines)
+            let area = rawArea.isEmpty || rawArea == "לא ידוע" ? "אזור נוכחי" : rawArea
+            let locationGroupKey = AppLocationManager.makeLocationGroupKey(
+                area: area,
+                coordinate: CLLocationCoordinate2D(
+                    latitude: (coordinate.latitude * 20).rounded() / 20,
+                    longitude: (coordinate.longitude * 20).rounded() / 20
+                )
+            )
 
-        guard FirebaseApp.app() != nil else {
-            saveSOSLocally(area: area, message: message, userId: userId)
-            isSendingSOS = false
-            activeSOSExpiresAt = expiresAt
-            if let coordinate = locationManager.currentCoordinate {
+            statusMessage = ""
+
+            let userId = UserDefaults.standard.string(forKey: "currentUserId") ?? "unknown"
+            let message = "ישראלי/ת בצרה בואו לעזור!"
+            let notificationBody = "לחץ לפתיחת מפת העזרה"
+            let createdAt = Date()
+            let expiresAt = Date().addingTimeInterval(60 * 60)
+
+            guard FirebaseApp.app() != nil else {
+                saveSOSLocally(area: area, message: message, userId: userId)
+                activeSOSExpiresAt = expiresAt
                 openOwnSOSMap(
                     alertId: "local-\(Int(createdAt.timeIntervalSince1970))",
                     message: message,
@@ -385,65 +415,48 @@ private extension HomeView {
                     notificationTargetKey: locationGroupKey,
                     coordinate: coordinate
                 )
-            } else {
-                statusMessage = "Firebase לא מחובר. קריאת SOS נשמרה מקומית לבדיקה."
-                showResultAlert = true
+                return
             }
-            return
-        }
 
-        let alertReference = Firestore.firestore().collection("sosAlerts").document()
-        var data: [String: Any] = [
-            "id": alertReference.documentID,
-            "message": message,
-            "notificationTitle": message,
-            "notificationBody": notificationBody,
-            "area": area,
-            "createdByUserId": userId,
-            "createdAt": Timestamp(date: createdAt),
-            "expiresAt": Timestamp(date: expiresAt),
-            "status": "active",
-            "target": "sameArea",
-            "notificationTargetArea": area,
-            "notificationTargetKey": locationGroupKey,
-            "soundType": "emergency",
-            "requiresPush": true
-        ]
+            let alertReference = Firestore.firestore().collection("sosAlerts").document()
+            var data: [String: Any] = [
+                "id": alertReference.documentID,
+                "message": message,
+                "notificationTitle": message,
+                "notificationBody": notificationBody,
+                "area": area,
+                "createdByUserId": userId,
+                "createdAt": Timestamp(date: createdAt),
+                "expiresAt": Timestamp(date: expiresAt),
+                "status": "active",
+                "target": "sameArea",
+                "notificationTargetArea": area,
+                "notificationTargetKey": locationGroupKey,
+                "soundType": "emergency",
+                "requiresPush": true,
+                "liveLatitude": coordinate.latitude,
+                "liveLongitude": coordinate.longitude,
+                "liveLocationUpdatedAt": Timestamp()
+            ]
 
-        if let coordinate {
-            data["liveLatitude"] = coordinate.latitude
-            data["liveLongitude"] = coordinate.longitude
-            data["liveLocationUpdatedAt"] = Timestamp()
-        }
-
-        alertReference.setData(data) { error in
-            DispatchQueue.main.async {
-                isSendingSOS = false
-
-                if let error {
-                    statusMessage = "שגיאה בשליחת SOS: \(error.localizedDescription)"
-                    showResultAlert = true
-                } else {
-                    activeSOSAlertId = alertReference.documentID
-                    activeSOSExpiresAt = expiresAt
-                    locationManager.startLiveSOS(alertId: alertReference.documentID, expiresAt: expiresAt)
-
-                    if let coordinate = locationManager.currentCoordinate {
-                        openOwnSOSMap(
-                            alertId: alertReference.documentID,
-                            message: message,
-                            area: area,
-                            userId: userId,
-                            createdAt: createdAt,
-                            expiresAt: expiresAt,
-                            notificationTargetKey: locationGroupKey,
-                            coordinate: coordinate
-                        )
-                    } else {
-                        statusMessage = "קריאת SOS נשלחה לאזור \(area). המיקום החי ישותף לשעה."
-                        showResultAlert = true
-                    }
-                }
+            do {
+                try await alertReference.setData(data)
+                activeSOSAlertId = alertReference.documentID
+                activeSOSExpiresAt = expiresAt
+                locationManager.startLiveSOS(alertId: alertReference.documentID, expiresAt: expiresAt)
+                openOwnSOSMap(
+                    alertId: alertReference.documentID,
+                    message: message,
+                    area: area,
+                    userId: userId,
+                    createdAt: createdAt,
+                    expiresAt: expiresAt,
+                    notificationTargetKey: locationGroupKey,
+                    coordinate: coordinate
+                )
+            } catch {
+                statusMessage = "שגיאה בשליחת SOS: \(error.localizedDescription)"
+                showResultAlert = true
             }
         }
     }

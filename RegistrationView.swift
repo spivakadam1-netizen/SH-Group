@@ -1,5 +1,6 @@
 import SwiftUI
 import CoreLocation
+import FirebaseAuth
 import FirebaseCore
 import FirebaseFirestore
 
@@ -8,16 +9,24 @@ struct RegistrationView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var locationManager: AppLocationManager
     @EnvironmentObject private var accountService: UserAccountService
+    @EnvironmentObject private var pushManager: AppPushNotificationManager
     @ObservedObject private var phoneAuth = PhoneAuthService.shared
+    @ObservedObject private var emailAuth = EmailAuthService.shared
+
+    var allowSwitchToLogin = false
+    var resumeAfterAuth = false
+    var onSwitchToLogin: (() -> Void)?
 
     @State private var fullName = ""
     @State private var nickname = ""
     @State private var phone = ""
     @State private var email = ""
+    @State private var authMethod: AuthVerificationMethod = .email
 
     @State private var isSendingCode = false
     @State private var errorMessage = ""
     @State private var showVerification = false
+    @State private var robotVerificationConfirmed = false
 
     var isPhoneValid: Bool {
         AuthValidation.isValidIsraeliMobile(phone)
@@ -40,25 +49,53 @@ struct RegistrationView: View {
     }
 
     var canContinue: Bool {
-        !trimmedFullName.isEmpty &&
-        !trimmedNickname.isEmpty &&
-        isPhoneValid &&
-        isEmailValid &&
-        !isSendingCode &&
-        !accountService.isRegistrationLocked
+        let baseValid =
+            !trimmedFullName.isEmpty &&
+            !trimmedNickname.isEmpty &&
+            isPhoneValid &&
+            isEmailValid &&
+            !isSendingCode &&
+            !accountService.isRegistrationLocked
+
+        if resumeAfterAuth {
+            return baseValid
+        }
+
+        return baseValid && robotVerificationConfirmed
+    }
+
+    private var primaryButtonTitle: String {
+        if resumeAfterAuth {
+            return "שמור והמשך לתעודת זהות"
+        }
+        return authMethod == .phone ? "שלח קוד SMS" : "שלח אימות למייל"
     }
 
     var body: some View {
         Group {
             if showVerification {
-                PhoneVerificationView(
-                    phone: phone,
-                    onVerified: completeRegistration,
-                    onBack: { showVerification = false }
-                )
+                verificationView
             } else {
                 registrationForm
             }
+        }
+    }
+
+    @ViewBuilder
+    private var verificationView: some View {
+        switch authMethod {
+        case .phone:
+            PhoneVerificationView(
+                phone: phone,
+                onVerified: completeRegistration,
+                onBack: { showVerification = false }
+            )
+        case .email:
+            EmailVerificationView(
+                email: trimmedEmail,
+                onVerified: completeRegistration,
+                onBack: { showVerification = false }
+            )
         }
     }
 
@@ -75,11 +112,30 @@ struct RegistrationView: View {
                     .foregroundStyle(AppBrand.deepBlue)
                     .frame(maxWidth: .infinity, alignment: .center)
 
-                Text("יצירת חשבון חדש")
+                Text(resumeAfterAuth ? "השלמת הרשמה" : "יצירת חשבון חדש")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.bottom, 12)
+                    .padding(.bottom, 4)
+
+                if resumeAfterAuth {
+                    Text("האימות הצליח. מלא/י את הפרטים — אחר כך ת.ז. או דרכון, ואישור מפעיל.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                } else {
+                    Text("שם מלא, מייל, טלפון → אימות → ת.ז./דרכון → אישור")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                }
+
+                if !resumeAfterAuth {
+                    AuthMethodPicker(method: $authMethod)
+                        .padding(.bottom, 8)
+                }
 
                 if accountService.isRegistrationLocked {
                     Text("כבר קיים חשבון בתהליך אישור. השתמש בהתחברות.")
@@ -128,14 +184,45 @@ struct RegistrationView: View {
                         .foregroundColor(.red)
                 }
 
+                if !resumeAfterAuth {
+                    RobotVerificationConsent(isConfirmed: $robotVerificationConfirmed)
+                        .padding(.top, 4)
+                }
+
                 if !errorMessage.isEmpty {
                     Text(errorMessage)
                         .font(.caption)
                         .foregroundColor(.red)
+
+                    if errorMessage.contains("התראות") {
+                        Button("פתח הגדרות → התראות") {
+                            pushManager.openSystemSettings()
+                        }
+                        .font(.caption.weight(.semibold))
+                        .buttonStyle(.plain)
+                    }
+                }
+
+                if !phoneAuth.sendStatusMessage.isEmpty, authMethod == .phone {
+                    Text(phoneAuth.sendStatusMessage)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                }
+
+                if !emailAuth.sendStatusMessage.isEmpty, authMethod == .email {
+                    Text(emailAuth.sendStatusMessage)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .center)
                 }
 
                 Button {
-                    sendVerificationCode()
+                    if resumeAfterAuth {
+                        completeRegistration()
+                    } else {
+                        sendVerification()
+                    }
                 } label: {
                     Group {
                         if isSendingCode {
@@ -144,7 +231,7 @@ struct RegistrationView: View {
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 52)
                         } else {
-                            Text("שלח קוד אימות")
+                            Text(primaryButtonTitle)
                                 .font(.headline)
                                 .foregroundStyle(.white)
                                 .frame(maxWidth: .infinity)
@@ -158,28 +245,53 @@ struct RegistrationView: View {
                 .disabled(!canContinue)
                 .padding(.top, 10)
 
+                if allowSwitchToLogin {
+                    Button {
+                        onSwitchToLogin?()
+                    } label: {
+                        Text("כבר רשום? התחברות")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(AppBrand.deepBlue)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 8)
+                }
+
                 Spacer(minLength: 24)
             }
             .padding(24)
         }
         .background(AppBrand.page)
-        .navigationTitle("הרשמה")
+        .navigationTitle(resumeAfterAuth ? "השלמת הרשמה" : "הרשמה")
         .navigationBarTitleDisplayMode(.inline)
-        .authBackToolbar { dismiss() }
+        .modifier(RegistrationBackToolbar(show: !allowSwitchToLogin && !resumeAfterAuth) { dismiss() })
+        .onAppear {
+            guard resumeAfterAuth else { return }
+            if email.isEmpty, let authEmail = Auth.auth().currentUser?.email {
+                email = authEmail
+            }
+            robotVerificationConfirmed = true
+        }
     }
 
-    private func sendVerificationCode() {
+    private func sendVerification() {
         errorMessage = ""
         isSendingCode = true
 
         Task { @MainActor in
+            defer { isSendingCode = false }
+
             do {
-                try await phoneAuth.sendVerificationCode(to: phone)
+                switch authMethod {
+                case .phone:
+                    try await phoneAuth.sendVerificationCode(to: phone)
+                case .email:
+                    try await emailAuth.sendVerificationCode(to: trimmedEmail)
+                }
                 showVerification = true
             } catch {
                 errorMessage = error.localizedDescription
             }
-            isSendingCode = false
         }
     }
 
@@ -197,6 +309,19 @@ struct RegistrationView: View {
                 errorMessage = error.localizedDescription
                 showVerification = false
             }
+        }
+    }
+}
+
+private struct RegistrationBackToolbar: ViewModifier {
+    let show: Bool
+    let action: () -> Void
+
+    func body(content: Content) -> some View {
+        if show {
+            content.authBackToolbar(action: action)
+        } else {
+            content
         }
     }
 }

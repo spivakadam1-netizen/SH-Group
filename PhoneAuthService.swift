@@ -10,6 +10,10 @@ enum PhoneAuthError: LocalizedError {
     case invalidPhoneNumber
     case tooManyRequests
     case pushNotificationsNotConfigured
+    case notificationsDenied
+    case recaptchaOrPushRequired
+    case apnsTokenNotReady
+    case verificationTimedOut
     case simulatorRequiresTestNumber
 
     var errorDescription: String? {
@@ -25,7 +29,15 @@ enum PhoneAuthError: LocalizedError {
         case .tooManyRequests:
             return "יותר מדי ניסיונות. נסה שוב בעוד כמה דקות."
         case .pushNotificationsNotConfigured:
-            return "אימות SMS דורש Push Notifications (דורש חשבון Apple Developer בתשלום). בינתיים הרץ בסימulator עם מספר בדיקה מ-Firebase Console."
+            return "לא הצלחנו לשלוח SMS. נסה שוב — אם מופיע מסך אימות, השלם אותו."
+        case .notificationsDenied:
+            return "התראות כבויות. הגדרות → ישראלה → התראות → אפשר התראות, ואז נסה שוב."
+        case .recaptchaOrPushRequired:
+            return "ממתין לאימות Firebase. אם מופיע מסך «אני לא רובוט» — סמן/י אותו והמתן/י. אחרת סגור/י ופתח/י את האפליקציה ונסה/י שוב."
+        case .apnsTokenNotReady:
+            return "ממתין לחיבור Push מה-iPhone. סגור ופתח את האפליקציה, אשר התראות, ונסה שוב."
+        case .verificationTimedOut:
+            return "שליחת הקוד נמשכה יותר מדי. בדוק חיבור לאינטרנט ונסה שוב."
         case .simulatorRequiresTestNumber:
             return "בסימולטור: הוסף מספר בדיקה ב-Firebase Console → Authentication → Phone → Phone numbers for testing."
         }
@@ -34,38 +46,93 @@ enum PhoneAuthError: LocalizedError {
 
 final class PhoneAuthUIDelegate: NSObject, AuthUIDelegate {
     func present(_ viewControllerToPresent: UIViewController, animated: Bool, completion: (() -> Void)?) {
-        guard let presenter = Self.topViewController() else {
-            completion?()
+        DispatchQueue.main.async {
+            self.presentWithRetry(viewControllerToPresent, animated: animated, completion: completion, attempt: 0)
+        }
+    }
+
+    private func presentWithRetry(
+        _ viewController: UIViewController,
+        animated: Bool,
+        completion: (() -> Void)?,
+        attempt: Int
+    ) {
+        guard let presenter = Self.bestPresenter() else {
+            guard attempt < 8 else {
+                #if DEBUG
+                print("PhoneAuthUIDelegate: no presenter after retries — reCAPTCHA cannot show")
+                #endif
+                completion?()
+                return
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                self.presentWithRetry(viewController, animated: animated, completion: completion, attempt: attempt + 1)
+            }
             return
         }
-        presenter.present(viewControllerToPresent, animated: animated, completion: completion)
+
+        let host = presenter.presentedViewController ?? presenter
+        if host.presentedViewController != nil, attempt < 3 {
+            host.dismiss(animated: false) {
+                self.presentWithRetry(viewController, animated: animated, completion: completion, attempt: attempt + 1)
+            }
+            return
+        }
+
+        host.present(viewController, animated: animated, completion: completion)
     }
 
     func dismiss(animated: Bool, completion: (() -> Void)?) {
-        guard let presenter = Self.topViewController() else {
-            completion?()
-            return
+        DispatchQueue.main.async {
+            guard let presenter = Self.bestPresenter() else {
+                completion?()
+                return
+            }
+            let host = presenter.presentedViewController ?? presenter
+            if host.presentedViewController != nil {
+                host.dismiss(animated: animated, completion: completion)
+            } else {
+                completion?()
+            }
         }
-        presenter.dismiss(animated: animated, completion: completion)
+    }
+
+    private static func bestPresenter() -> UIViewController? {
+        if let anchor = AuthPresentationAnchor.shared.viewController {
+            return anchor
+        }
+        return topViewController()
     }
 
     private static func topViewController(base: UIViewController? = nil) -> UIViewController? {
-        let root = base ?? UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .flatMap(\.windows)
-            .first(where: \.isKeyWindow)?
-            .rootViewController
+        if let base {
+            return topMost(from: base)
+        }
 
-        if let navigation = root as? UINavigationController {
-            return topViewController(base: navigation.visibleViewController)
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        for scene in scenes {
+            for window in scene.windows.reversed() where !window.isHidden {
+                if let root = window.rootViewController {
+                    return topMost(from: root)
+                }
+            }
         }
-        if let tab = root as? UITabBarController {
-            return topViewController(base: tab.selectedViewController)
+        return nil
+    }
+
+    private static func topMost(from controller: UIViewController) -> UIViewController {
+        if let presented = controller.presentedViewController {
+            return topMost(from: presented)
         }
-        if let presented = root?.presentedViewController {
-            return topViewController(base: presented)
+        if let navigation = controller as? UINavigationController,
+           let visible = navigation.visibleViewController {
+            return topMost(from: visible)
         }
-        return root
+        if let tab = controller as? UITabBarController,
+           let selected = tab.selectedViewController {
+            return topMost(from: selected)
+        }
+        return controller
     }
 }
 
@@ -77,6 +144,7 @@ final class PhoneAuthService: ObservableObject {
     @Published private(set) var verificationID: String?
     @Published private(set) var isSendingCode = false
     @Published private(set) var isVerifyingCode = false
+    @Published private(set) var sendStatusMessage = ""
 
     private let uiDelegate = PhoneAuthUIDelegate()
 
@@ -88,28 +156,83 @@ final class PhoneAuthService: ObservableObject {
         }
 
         isSendingCode = true
-        defer { isSendingCode = false }
+        sendStatusMessage = "שולח קוד SMS..."
+        defer {
+            isSendingCode = false
+            sendStatusMessage = ""
+        }
+
+        await AppPushNotificationManager.shared.prepareForPhoneAuthBestEffort()
 
         let e164Phone = AuthValidation.israeliPhoneToE164(phone)
+        let id = try await withTimeout(seconds: 90) {
+            try await self.requestVerificationIDWithRetry(for: e164Phone)
+        }
 
-        let id = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, Error>) in
+        verificationID = id
+    }
+
+    private func requestVerificationIDWithRetry(for e164Phone: String) async throws -> String {
+        do {
+            return try await requestVerificationID(for: e164Phone)
+        } catch let error as PhoneAuthError {
+            if case .recaptchaOrPushRequired = error {
+                await AppPushNotificationManager.shared.prepareForPhoneAuthBestEffort()
+                try await Task.sleep(nanoseconds: 800_000_000)
+                return try await requestVerificationID(for: e164Phone)
+            }
+            throw error
+        } catch {
+            let nsError = error as NSError
+            if nsError.code == 17054 {
+                await AppPushNotificationManager.shared.prepareForPhoneAuthBestEffort()
+                try await Task.sleep(nanoseconds: 800_000_000)
+                return try await requestVerificationID(for: e164Phone)
+            }
+            throw error
+        }
+    }
+
+    private func requestVerificationID(for e164Phone: String) async throws -> String {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, Error>) in
             PhoneAuthProvider.provider().verifyPhoneNumber(
                 e164Phone,
                 uiDelegate: uiDelegate
             ) { verificationID, error in
-                if let error {
-                    continuation.resume(throwing: Self.mapFirebaseError(error))
-                    return
+                Task { @MainActor in
+                    if let error {
+                        continuation.resume(throwing: Self.mapFirebaseError(error))
+                        return
+                    }
+                    guard let verificationID else {
+                        continuation.resume(throwing: PhoneAuthError.missingVerificationID)
+                        return
+                    }
+                    continuation.resume(returning: verificationID)
                 }
-                guard let verificationID else {
-                    continuation.resume(throwing: PhoneAuthError.missingVerificationID)
-                    return
-                }
-                continuation.resume(returning: verificationID)
             }
         }
+    }
 
-        verificationID = id
+    private func withTimeout<T>(
+        seconds: TimeInterval,
+        operation: @escaping () async throws -> T
+    ) async throws -> T {
+        try await withThrowingTaskGroup(of: T.self) { group in
+            group.addTask {
+                try await operation()
+            }
+            group.addTask {
+                try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+                throw PhoneAuthError.verificationTimedOut
+            }
+
+            guard let result = try await group.next() else {
+                throw PhoneAuthError.verificationTimedOut
+            }
+            group.cancelAll()
+            return result
+        }
     }
 
     func verifyCode(_ code: String) async throws -> AuthDataResult {
@@ -133,7 +256,9 @@ final class PhoneAuthService: ObservableObject {
             verificationCode: trimmedCode
         )
 
-        return try await Auth.auth().signIn(with: credential)
+        let result = try await Auth.auth().signIn(with: credential)
+        UserAccountService.shared.markFirebaseSignedIn()
+        return result
     }
 
     func resetVerificationState() {
@@ -162,11 +287,9 @@ final class PhoneAuthService: ObservableObject {
         let message = error.localizedDescription.lowercased()
         let nsError = error as NSError
 
-        if message.contains("swizzling")
-            || message.contains("canhandlenotification")
-            || nsError.code == 17054 {
-            return PhoneAuthError.pushNotificationsNotConfigured
-        }
+        #if DEBUG
+        print("PhoneAuth Firebase error [\(nsError.code)]: \(error.localizedDescription)")
+        #endif
 
         if message.contains("invalid-phone-number") || nsError.code == 17044 {
             return PhoneAuthError.invalidPhoneNumber
@@ -176,10 +299,21 @@ final class PhoneAuthService: ObservableObject {
             return PhoneAuthError.tooManyRequests
         }
 
+        if message.contains("swizzling")
+            || message.contains("canhandlenotification")
+            || message.contains("apns")
+            || nsError.code == 17054 {
+            return PhoneAuthError.recaptchaOrPushRequired
+        }
+
         #if targetEnvironment(simulator)
         if message.contains("recaptcha") || message.contains("web") {
             return PhoneAuthError.simulatorRequiresTestNumber
         }
+        #endif
+
+        #if DEBUG
+        return error
         #endif
 
         return error

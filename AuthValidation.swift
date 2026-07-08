@@ -20,6 +20,16 @@ enum AuthValidation {
         return digits.count >= 4 && digits.count <= 8
     }
 
+    /// קוד אימות במייל — בדיוק 6 ספרות אקראיות.
+    static func isValidSixDigitVerificationCode(_ code: String) -> Bool {
+        let digits = code.filter(\.isNumber)
+        return digits.count == 6
+    }
+
+    static func normalizedSixDigitCode(_ code: String) -> String {
+        String(code.filter(\.isNumber).prefix(6))
+    }
+
     static func israeliPhoneToE164(_ phone: String) -> String {
         var digits = phone.filter(\.isNumber)
 

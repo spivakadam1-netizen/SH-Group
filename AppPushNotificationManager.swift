@@ -14,12 +14,14 @@ final class AppPushNotificationManager: NSObject, ObservableObject {
 
     @Published private(set) var authorizationStatus: UNAuthorizationStatus = .notDetermined
     @Published private(set) var fcmToken: String?
+    @Published private(set) var hasAPNSToken = false
     @Published var pendingSOSAlertId: String?
 
     private var didAskForAuthorization = false
     private var lastSyncedPushSignature = ""
     private var lastSyncedPushAt: Date?
     private var presentedSOSAlertIds = Set<String>()
+    private var pendingAPNSToken: Data?
 
     var canReceiveNotifications: Bool {
         authorizationStatus == .authorized ||
@@ -86,6 +88,7 @@ final class AppPushNotificationManager: NSObject, ObservableObject {
                 let previous = self?.authorizationStatus
                 self?.authorizationStatus = settings.authorizationStatus
                 if self?.canReceiveNotifications == true {
+                    UIApplication.shared.registerForRemoteNotifications()
                     self?.requestFCMToken()
                 }
                 self?.syncCurrentUserPushState()
@@ -98,8 +101,85 @@ final class AppPushNotificationManager: NSObject, ObservableObject {
 
     func didRegisterForRemoteNotifications(deviceToken: Data) {
         guard FirebaseApp.app() != nil else { return }
+
+        pendingAPNSToken = deviceToken
+        hasAPNSToken = true
+
+        // Auth APNs token is set by FirebaseAppDelegateProxy — never call setAPNSToken manually (crashes if Auth isn't ready).
         Messaging.messaging().apnsToken = deviceToken
         requestFCMToken()
+    }
+
+    /// Best-effort APNs setup before phone auth. Does not block SMS — Firebase can use reCAPTCHA instead.
+    func prepareForPhoneAuthBestEffort() async {
+        #if targetEnvironment(simulator)
+        return
+        #endif
+
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        authorizationStatus = settings.authorizationStatus
+
+        guard canReceiveNotifications else { return }
+
+        if hasAPNSToken {
+            return
+        }
+
+        UIApplication.shared.registerForRemoteNotifications()
+
+        for _ in 0..<24 {
+            if hasAPNSToken {
+                return
+            }
+            try? await Task.sleep(nanoseconds: 250_000_000)
+        }
+    }
+
+    /// Deprecated blocking check — kept for callers that still need strict push readiness.
+    func ensureRemoteNotificationsReadyForPhoneAuth(timeout: TimeInterval = 15) async throws {
+        #if targetEnvironment(simulator)
+        return
+        #endif
+
+        if hasAPNSToken {
+            return
+        }
+
+        var settings = await UNUserNotificationCenter.current().notificationSettings()
+        authorizationStatus = settings.authorizationStatus
+
+        if settings.authorizationStatus == .notDetermined {
+            let granted = try await UNUserNotificationCenter.current().requestAuthorization(
+                options: [.alert, .badge, .sound]
+            )
+            authorizationStatus = granted ? .authorized : .denied
+            settings = await UNUserNotificationCenter.current().notificationSettings()
+            authorizationStatus = settings.authorizationStatus
+        }
+
+        switch settings.authorizationStatus {
+        case .authorized, .provisional, .ephemeral:
+            break
+        case .denied:
+            throw PhoneAuthError.notificationsDenied
+        case .notDetermined:
+            throw PhoneAuthError.pushNotificationsNotConfigured
+        @unknown default:
+            throw PhoneAuthError.pushNotificationsNotConfigured
+        }
+
+        UIApplication.shared.registerForRemoteNotifications()
+
+        let pollIntervalNanoseconds: UInt64 = 250_000_000
+        let attempts = Int((timeout * 1_000_000_000) / Double(pollIntervalNanoseconds))
+        for _ in 0..<attempts {
+            if hasAPNSToken {
+                return
+            }
+            try await Task.sleep(nanoseconds: pollIntervalNanoseconds)
+        }
+
+        throw PhoneAuthError.apnsTokenNotReady
     }
 
     func syncCurrentUserPushState(area: String? = nil, locationGroupKey: String? = nil) {
@@ -257,7 +337,6 @@ final class IsraelaAppDelegate: NSObject, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         AppPushNotificationManager.shared.configureFirebaseMessagingIfAvailable()
-        application.registerForRemoteNotifications()
         return true
     }
 
@@ -266,24 +345,6 @@ final class IsraelaAppDelegate: NSObject, UIApplicationDelegate {
         didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
     ) {
         AppPushNotificationManager.shared.didRegisterForRemoteNotifications(deviceToken: deviceToken)
-
-        #if targetEnvironment(simulator)
-        return
-        #endif
-
-        guard FirebaseApp.app() != nil else { return }
-
-        Task { @MainActor in
-            guard FirebaseApp.app() != nil else { return }
-            let auth = Auth.auth()
-            guard auth.app != nil else { return }
-
-            #if DEBUG
-            auth.setAPNSToken(deviceToken, type: .sandbox)
-            #else
-            auth.setAPNSToken(deviceToken, type: .prod)
-            #endif
-        }
     }
 
     func application(
@@ -315,6 +376,9 @@ final class IsraelaAppDelegate: NSObject, UIApplicationDelegate {
         options: [UIApplication.OpenURLOptionsKey: Any] = [:]
     ) -> Bool {
         guard FirebaseApp.app() != nil else { return false }
+        if EmailAuthService.shared.handleIncomingLink(url) {
+            return true
+        }
         return Auth.auth().canHandle(url)
     }
 
