@@ -168,6 +168,37 @@ final class UserAccountService: ObservableObject {
         let nickname: String
         let email: String
         let phone: String
+
+        fileprivate var persistedFields: [String: String] {
+            [
+                "fullName": fullName,
+                "nickname": nickname,
+                "email": email,
+                "phone": phone
+            ]
+        }
+
+        fileprivate init(
+            fullName: String,
+            nickname: String,
+            email: String,
+            phone: String
+        ) {
+            self.fullName = fullName
+            self.nickname = nickname
+            self.email = email
+            self.phone = phone
+        }
+
+        fileprivate init?(persistedFields: [String: String]) {
+            guard let fullName = persistedFields["fullName"],
+                  let nickname = persistedFields["nickname"],
+                  let email = persistedFields["email"],
+                  let phone = persistedFields["phone"] else {
+                return nil
+            }
+            self.init(fullName: fullName, nickname: nickname, email: email, phone: phone)
+        }
     }
 
     @Published private(set) var pendingRegistrationDraft: RegistrationDraft?
@@ -177,6 +208,23 @@ final class UserAccountService: ObservableObject {
     struct LoginDraft: Equatable {
         let email: String
         let phone: String
+
+        fileprivate var persistedFields: [String: String] {
+            ["email": email, "phone": phone]
+        }
+
+        fileprivate init(email: String, phone: String) {
+            self.email = email
+            self.phone = phone
+        }
+
+        fileprivate init?(persistedFields: [String: String]) {
+            guard let email = persistedFields["email"],
+                  let phone = persistedFields["phone"] else {
+                return nil
+            }
+            self.init(email: email, phone: phone)
+        }
     }
 
     @Published private(set) var pendingLoginDraft: LoginDraft?
@@ -185,6 +233,15 @@ final class UserAccountService: ObservableObject {
     private var authStateListener: AuthStateDidChangeListenerHandle?
     private var listeningUserId: String?
     private var lastPersistedProfileSignature = ""
+
+    private static let pendingRegistrationDraftKey = "pendingRegistrationDraft"
+    private static let pendingLoginDraftKey = "pendingLoginDraft"
+    private static let finishingRegistrationKey = "isFinishingRegistration"
+    private static let finishingLoginKey = "isFinishingLogin"
+
+    private init() {
+        restorePersistedFlowState()
+    }
 
     /// איפוס חד-פעמי לבדיקת מסכי התחברות/הרשמה. שומר הרשאות (onboarding).
     func resetForFreshAuthFlow() {
@@ -205,10 +262,7 @@ final class UserAccountService: ObservableObject {
         UserDefaults.standard.removeObject(forKey: "registeredUser")
         UserDefaults.standard.removeObject(forKey: Self.registrationPendingApprovalKey)
         UserDefaults.standard.set("notSubmitted", forKey: "identityVerificationStatus")
-        pendingRegistrationDraft = nil
-        isFinishingRegistration = false
-        isFinishingLogin = false
-        pendingLoginDraft = nil
+        clearPersistedFlowState()
     }
 
     func beginRegistrationDraft(
@@ -224,11 +278,13 @@ final class UserAccountService: ObservableObject {
             phone: phone
         )
         isFinishingRegistration = true
+        persistFlowState()
     }
 
     func clearRegistrationFlowState() {
         pendingRegistrationDraft = nil
         isFinishingRegistration = false
+        persistFlowState()
     }
 
     func beginLoginFlow(email: String, phone: String) {
@@ -237,11 +293,58 @@ final class UserAccountService: ObservableObject {
             phone: phone
         )
         isFinishingLogin = true
+        persistFlowState()
     }
 
     func clearLoginFlowState() {
         isFinishingLogin = false
         pendingLoginDraft = nil
+        persistFlowState()
+    }
+
+    private func restorePersistedFlowState() {
+        let defaults = UserDefaults.standard
+        isFinishingRegistration = defaults.bool(forKey: Self.finishingRegistrationKey)
+        isFinishingLogin = defaults.bool(forKey: Self.finishingLoginKey)
+
+        if let registrationFields = defaults.dictionary(forKey: Self.pendingRegistrationDraftKey) as? [String: String] {
+            pendingRegistrationDraft = RegistrationDraft(persistedFields: registrationFields)
+        }
+
+        if let loginFields = defaults.dictionary(forKey: Self.pendingLoginDraftKey) as? [String: String] {
+            pendingLoginDraft = LoginDraft(persistedFields: loginFields)
+        }
+    }
+
+    private func persistFlowState() {
+        let defaults = UserDefaults.standard
+        defaults.set(isFinishingRegistration, forKey: Self.finishingRegistrationKey)
+        defaults.set(isFinishingLogin, forKey: Self.finishingLoginKey)
+
+        if let draft = pendingRegistrationDraft {
+            defaults.set(draft.persistedFields, forKey: Self.pendingRegistrationDraftKey)
+        } else {
+            defaults.removeObject(forKey: Self.pendingRegistrationDraftKey)
+        }
+
+        if let draft = pendingLoginDraft {
+            defaults.set(draft.persistedFields, forKey: Self.pendingLoginDraftKey)
+        } else {
+            defaults.removeObject(forKey: Self.pendingLoginDraftKey)
+        }
+    }
+
+    private func clearPersistedFlowState() {
+        pendingRegistrationDraft = nil
+        isFinishingRegistration = false
+        isFinishingLogin = false
+        pendingLoginDraft = nil
+
+        let defaults = UserDefaults.standard
+        defaults.removeObject(forKey: Self.pendingRegistrationDraftKey)
+        defaults.removeObject(forKey: Self.pendingLoginDraftKey)
+        defaults.set(false, forKey: Self.finishingRegistrationKey)
+        defaults.set(false, forKey: Self.finishingLoginKey)
     }
 
     func finishPendingLoginIfNeeded(locationManager: AppLocationManager) async throws {

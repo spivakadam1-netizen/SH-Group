@@ -662,23 +662,24 @@ struct AppRootView: View {
 
     var body: some View {
         Group {
-            if accountService.isFinishingLogin && accountService.isFirebaseSignedIn {
+            if shouldCompleteLogin {
                 AuthFlowCompletionView(
                     mode: .login,
                     onRecovery: handleAuthRecovery
                 )
-            } else if accountService.isFinishingRegistration
-                        && accountService.isFirebaseSignedIn
-                        && !accountService.hasFirestoreProfile {
+            } else if shouldCompleteRegistration {
                 AuthFlowCompletionView(
                     mode: .registration,
                     onRecovery: handleAuthRecovery
                 )
             } else if !accountService.isFirebaseSignedIn {
+                // עמוד 1: בחירה הרשמה/התחברות — עד שהמשתמש לא מחובר
                 postOnboardingAuthFlow
             } else if !accountService.hasFirestoreProfile {
-                registrationResumeFlow
+                // שחזור נדיר: מחובר ב-Firebase אבל אין פרופיל (ללא טיוטה)
+                registrationRecoveryFlow
             } else if !canEnterApplication {
+                // הרשמה: אחרי שמירת פרטים → ת.ז./דרכון → המתנה לאישור
                 identityGateView
             } else if !isOnboardingComplete {
                 OnboardingPermissionsFlowView()
@@ -689,6 +690,7 @@ struct AppRootView: View {
             } else if !contactsManager.isOnboardingAuthorized {
                 ContactsPermissionView()
             } else {
+                // התחברות: אחרי אימות → כניסה ישירה לעמוד הבית
                 HomeView()
             }
         }
@@ -729,6 +731,18 @@ struct AppRootView: View {
 
     private var canEnterApplication: Bool {
         accountService.canEnterApplication
+    }
+
+    /// התחברות: אחרי OTP — טוען פרופיל ונכנס לאפליקציה (בלי ת.ז. מחדש).
+    private var shouldCompleteLogin: Bool {
+        accountService.isFirebaseSignedIn && accountService.isFinishingLogin
+    }
+
+    /// הרשמה: אחרי OTP — שומר פרטים וממשיך לת.ז./דרכון.
+    private var shouldCompleteRegistration: Bool {
+        accountService.isFirebaseSignedIn
+            && !accountService.hasFirestoreProfile
+            && (accountService.isFinishingRegistration || accountService.pendingRegistrationDraft != nil)
     }
 
     @ViewBuilder
@@ -786,8 +800,8 @@ struct AppRootView: View {
         }
     }
 
-    /// השלמת הרשמה/התחברות אחרי אימות — מונע קפיצה למסך «השלמת הרשמה» בסדר הפוך.
-    private var registrationResumeFlow: some View {
+    /// שחזור הרשמה כשאין טיוטה שמורה (למשל אחרי קריסה לפני שמירת הפרופיל).
+    private var registrationRecoveryFlow: some View {
         NavigationStack {
             RegistrationView(resumeAfterAuth: true)
         }

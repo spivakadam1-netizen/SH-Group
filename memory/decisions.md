@@ -46,6 +46,16 @@ Format: `YYYY-MM-DD | Decision | Rationale | Owner`
 | Mandatory 10-step workflow for all coding tasks | Plan, verify build/tests, honest reporting | Founder |
 | Documented in `DEVELOPMENT_WORKFLOW.md` + `.cursor/rules/coding-workflow.mdc` | Persistent agent compliance | Manager |
 
+## 2026-07-29 — App screen order (Founder)
+
+| Decision | Rationale | Owner |
+|----------|-----------|-------|
+| Screen 1: `AuthEntryView` until user is not signed in | Same entry screen; first page for new / logged-out users | Founder |
+| Login: no changes to login form; after OTP → main app | Returning users skip ID upload | Founder |
+| Registration: details → OTP → ID/passport → home (after operator approval) | New users complete identity once; details persisted in Firestore | Founder |
+| Session persists until manual logout from profile | Re-login works after disconnect or new device | Founder |
+| `AuthEntryView` remains Frozen (FZ-001) | Marked ready — routing only in `AppRootView` | Founder |
+
 ## Pending decisions (need user)
 
 | Topic | Question |
