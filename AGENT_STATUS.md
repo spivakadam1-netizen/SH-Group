@@ -53,3 +53,9 @@
 - הוחלף ב: WhatsApp-only, אין bypass, אין העלאת ת.ז.
 
 </details>
+
+---
+
+## CI workflow (2026-08-28)
+
+\`.github/workflows/ios-ci.yml\` omitted from pushed history (PAT without \`workflow\` scope). Restore: [docs/GITHUB_IOS_CI_RESTORE.md](docs/GITHUB_IOS_CI_RESTORE.md).
