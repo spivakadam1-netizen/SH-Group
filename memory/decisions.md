@@ -56,9 +56,43 @@ Format: `YYYY-MM-DD | Decision | Rationale | Owner`
 | Session persists until manual logout from profile | Re-login works after disconnect or new device | Founder |
 | `AuthEntryView` remains Frozen (FZ-001) | Marked ready — routing only in `AppRootView` | Founder |
 
+## 2026-08-24 — WhatsApp-only auth
+
+| Decision | Rationale | Owner |
+|----------|-----------|-------|
+| Registration/login OTP via WhatsApp only | Meta path; simpler UX; email for profile only | Founder |
+| Remove email OTP step from Register/Login UI | Single verification channel | Founder |
+| `finalizeRegistration` requires phone auth only | Server matches phone; email stored unverified | Backend |
+| Keep email+phone on login for account lookup | Prevent wrong-account sign-in | Product |
+
+## 2026-08-26 — Repo structure
+
+| Decision | Rationale | Owner |
+|----------|-----------|-------|
+| All iOS source under `Israela/` | Clean root; standard Xcode layout | Founder / Agent |
+| `build/` gitignored | No committed artifacts | Agent |
+| `AGENTS.md` as agent handoff via GitHub | Terminal/Cursor agents work without chat history | Founder |
+
+## 2026-08-24 — Security & QA
+
+| Decision | Rationale | Owner |
+|----------|-----------|-------|
+| Remove `PHONE_AUTH_BYPASS_CODE` | Production security | Founder |
+| QA scripts: `qa-checks.sh`, `RegistrationFlowLogicTests` | Automated gate before release | Agent |
+
 ## Pending decisions (need user)
 
 | Topic | Question |
 |-------|----------|
 | Merge to `main` | When QA + review pass, user approves merge |
-| SMS vs email primary | Email preferred until APNs fixed |
+| Meta Business Verification | Founder completes Meta docs + payment |
+| Custom SOS sound | Replace placeholder `sos_double_beep.caf` if needed |
+
+## 2026-08-28 — Agent handoff & Israela/ consolidation
+
+| Decision | Rationale | Owner |
+|----------|-----------|-------|
+| `Israela/` is canonical app source; no Swift at repo root | Xcode group `path = Israela`; pbxproj uses `Israela/` for Info.plist, entitlements, bridging header | Agent |
+| Root duplicate Swift removed (legacy identity/admin views deleted) | Same or obsolete copies outside `Israela/` | Agent |
+| `AGENTS.md` + `README.md` + `AGENT_STATUS.md` on GitHub | Terminal/Cursor agents bootstrap without chat history | Founder / Agent |
+| Push to `qa-automation-phase-1` when founder explicitly requests | Default: no push without approval; exception for this handoff task | Founder |

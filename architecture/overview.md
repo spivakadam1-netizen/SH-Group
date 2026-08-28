@@ -1,55 +1,67 @@
 # Architecture Overview — ישראלה
 
-> Entry point. See also `architecture-brain.md` and deep-dive docs.
+> Entry point. **Agents:** read `AGENTS.md` first.
 
 ## Product
 
-**Israela** — iOS safety app for Israelis abroad (SOS, map, friends, chat). Operator-approved identity required.
+**Israela** — iOS safety app for Israelis abroad (SOS, map, friends, chat). Auto-approved after WhatsApp registration.
 
 | Item | Value |
 |------|-------|
 | Firebase | `israela-2e902` |
 | Bundle ID | `com.adamspivak.israela` |
 | GitHub | `spivakadam1-netizen/SH-Group` |
-| Latest app branch | `cursor/account-auth-flow` |
+| App source | `Israela/` directory |
+| Xcode scheme | `ישראלה` |
 
-## Stack diagram
+## Stack
 
 ```
-SwiftUI App ──► Firebase Auth / Firestore / Functions / Storage / FCM
-                      │
-                      ▼
-              Security Rules + Cloud Functions
+SwiftUI (Israela/) ──► Firebase Auth / Firestore / Functions / FCM
+                              │
+                              ▼
+                    Security Rules + Cloud Functions
+                              │
+                              ▼
+                    Meta WhatsApp API (OTP)
 ```
 
 ## Module map
 
 | Layer | Components |
 |-------|------------|
-| Entry | `AppRootView`, `AuthEntryView` |
-| Account | `UserAccountService`, auth services |
-| Features | `HomeView`, map, friends, chat |
-| Platform | Location, push, contacts |
+| Entry | `AppRootView` in `AppLocationManager.swift`, `AuthEntryView` |
+| Account | `UserAccountService`, `PhoneAuthService` |
+| Features | `HomeView`, `PeopleMapView`, `FriendsViews`, `FriendChatView` |
+| Platform | `AppLocationManager`, `AppPushNotificationManager`, contacts |
 
-## Auth flows
+## Auth (current)
 
-See **`architecture/firebase.md`** (server) and **`architecture/swiftui.md`** (client).
+**WhatsApp OTP only** for login and register. Email collected for profile + account lookup.
 
-**Register:** verify → profile → ID → pending → approve → app  
-**Login:** verify → existing user → approved → app (no ID)
+```
+Register: form → WhatsApp OTP → finalizeRegistration → app
+Login:    email+phone check → WhatsApp OTP → completeLogin → app
+```
+
+See `architecture/firebase.md` and `architecture/swiftui.md`.
+
+## Repo layout
+
+```
+Israela/           # iOS app
+IsraelaTests/
+functions/         # Cloud Functions
+admin/public/      # Firebase Hosting
+scripts/           # QA & deploy
+```
 
 ## Documentation index
 
 | File | Content |
 |------|---------|
+| `AGENTS.md` | Agent handoff (read first) |
 | `architecture/firebase.md` | Functions, rules, collections |
 | `architecture/swiftui.md` | Views, services, routing |
-| `architecture/security.md` | Secrets, approval, rules model |
-
-## AI company workflow
-
-```
-Manager → assign → cursor/* branch → QA → Code Review → user merge → main
-```
-
-Never push directly to `main`.
+| `architecture/security.md` | Secrets, approval, rules |
+| `FROZEN_FEATURES.md` | Do-not-touch registry |

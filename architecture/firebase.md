@@ -1,82 +1,78 @@
 # Firebase Architecture — ישראלה
 
-> Backend design for `israela-2e902`.
+> Backend for `israela-2e902`. **Agents:** see also `AGENTS.md`.
 
-## Services used
+## Services
 
 | Service | Purpose |
 |---------|---------|
-| Authentication | Email/password OTP, phone SMS |
-| Firestore | Users, presence, friends, chats |
-| Cloud Functions | OTP, identity review, operator |
-| Storage | Identity document images |
-| Cloud Messaging | Push notifications |
+| Authentication | Phone (WhatsApp OTP via custom token) |
+| Firestore | Users, presence, friends, chats, SOS |
+| Cloud Functions | OTP, registration, login validation |
+| Cloud Messaging | Push (SOS sound: `sos_double_beep.caf`) |
+| Hosting | `admin/public` — support, privacy, terms |
+
+Email OTP functions exist (`sendEmailAuthCode`) but **primary auth is WhatsApp only** since 2026-08.
 
 ## Collections
 
 ### `users/{uid}`
 
-Key fields:
-
-| Field | Type | Notes |
-|-------|------|-------|
-| `email`, `phone` | string | Login identifiers |
-| `fullName`, `nickname` | string | Profile |
-| `identityVerificationStatus` | string | `notSubmitted` · `pending` · `approved` · `rejected` |
-| `canEnterApplication` | bool | `true` only after operator approve |
-| `authProvider` | string | `email` or `phone` |
+| Field | Notes |
+|-------|-------|
+| `email`, `phone` | Profile + login lookup |
+| `authProvider` | `"phone"` for new registrations |
+| `phoneVerified` | `true` after WhatsApp |
+| `emailVerified` | `false` (no email OTP) |
+| `identityVerificationStatus` | `"approved"` auto on register |
+| `canEnterApplication` | `true` after `finalizeRegistration` |
 
 ### `publicPresence/{uid}`
 
-- Written by approved users only (client + rules)
-- Area-level coordinates for map privacy
+Area-level location for map (approved users).
 
-### `friendRequests`, `chats`
+### `phoneAuthCodes/{hash}`
 
-- Require authenticated approved user per rules
+Temporary WhatsApp/SMS OTP storage.
 
-## Cloud Functions
+## Key Cloud Functions
 
-| Function | Trigger | Role |
-|----------|---------|------|
-| `sendEmailAuthCode` | HTTPS callable | SMTP 6-digit OTP |
-| `verifyEmailAuthCode` | HTTPS callable | Validate + return sign-in credential |
-| `reviewIdentity` | HTTPS callable | Operator approve/reject |
-| `authenticateOperator` | HTTPS callable | Set operator claim |
+| Function | Role |
+|----------|------|
+| `sendPhoneAuthCode` | Send OTP via WhatsApp (Meta API) |
+| `verifyPhoneAuthCode` | Validate code → custom token or link phone |
+| `finalizeRegistration` | Create Firestore profile after WhatsApp |
+| `verifyLoginCredentials` | Match email+phone to existing user |
+| `checkRegistrationAvailability` | Prevent duplicate registration |
 
-## Email OTP flow
-
-```
-Client sendEmailAuthCode(email)
-  → Function stores code, sends SMTP
-Client verifyEmailAuthCode(email, code)
-  → Returns oneTimePassword for Firebase Auth sign-in
-Client finalizeAuthenticationAfterVerify / completeRegistration
-```
-
-## Identity review flow
+## WhatsApp registration flow
 
 ```
-Client uploads to Storage → updates user pending
-Operator reviewIdentity(userId, approved)
-  → approved + canEnterApplication: true
-Client listener updates → AppRootView allows home
+Client sendPhoneAuthCode(phone, channel: whatsapp)
+  → Meta template israela_verification
+Client verifyPhoneAuthCode → customToken
+Client signIn(customToken)
+Client finalizeRegistration(fullName, nickname, email, phone, ...)
+  → users/{uid} + publicPresence
 ```
 
-## Rules deployment
+## Environment (never commit)
 
-**Critical:** Client code assumes rules in repo; production needs:
+`functions/.env.israela-2e902`:
+
+- `WHATSAPP_ACCESS_TOKEN`
+- `WHATSAPP_PHONE_NUMBER_ID`
+- `SMTP_*` (optional legacy)
+
+## Deploy
 
 ```bash
+firebase deploy --only functions
 firebase deploy --only firestore:rules
+firebase deploy --only hosting
 ```
-
-Without deploy: permission-denied on map, friends, SOS, chat.
-
-## Environment (local, never commit)
-
-- `functions/.env.israela-2e902` — `SMTP_PASS`, etc.
 
 ## Scripts
 
-- `scripts/approve-user.js` — CLI operator approve (if used)
+- `scripts/validate-auth.sh` — client + logic tests
+- `scripts/test-registration-logic.js` — mirrors server helpers

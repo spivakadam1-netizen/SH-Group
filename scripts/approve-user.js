@@ -81,6 +81,20 @@ async function approveUser(db, userId) {
     { merge: true },
   );
 
+  const presence = {
+    userId,
+    lastKnownArea: data.lastKnownArea || "",
+    locationGroupKey: data.locationGroupKey || "",
+    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+  };
+  if (typeof data.lastAreaLatitude === "number" && typeof data.lastAreaLongitude === "number") {
+    presence.lastAreaLatitude = data.lastAreaLatitude;
+    presence.lastAreaLongitude = data.lastAreaLongitude;
+  }
+  if (presence.lastKnownArea) {
+    await db.collection("publicPresence").doc(userId).set(presence, { merge: true });
+  }
+
   return { userId, alreadyApproved: false };
 }
 

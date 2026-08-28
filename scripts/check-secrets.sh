@@ -38,6 +38,18 @@ if [[ -n "$TRACKED" ]]; then
     pass "No SMTP_PASS values in tracked files"
   fi
 
+  if echo "$FILTERED" | xargs grep -lE 'PHONE_AUTH_BYPASS_CODE\s*=\s*[0-9]{6}' 2>/dev/null | grep -q .; then
+    fail "PHONE_AUTH_BYPASS_CODE value found in tracked files"
+  else
+    pass "No phone auth bypass codes in tracked files"
+  fi
+
+  if echo "$FILTERED" | xargs grep -lE 'WHATSAPP_ACCESS_TOKEN\s*=\s*[^[:space:]]+' 2>/dev/null | grep -q .; then
+    fail "WHATSAPP_ACCESS_TOKEN value found in tracked files"
+  else
+    pass "No WhatsApp tokens in tracked files"
+  fi
+
   if echo "$FILTERED" | xargs grep -lE 'BEGIN (RSA |OPENSSH )?PRIVATE KEY' 2>/dev/null | grep -q .; then
     fail "Private key material found in tracked files"
   else

@@ -27,11 +27,25 @@ cd "/Users/adamspivak/Desktop/ישראלה-פתח-אותי"
 firebase deploy --only hosting,functions,firestore:rules,storage
 ```
 
-## הגדרות Firebase Console (חובה לאימות SMS)
+## הגדרות Firebase Console (חובה)
 
-1. **Authentication → Sign-in method → Phone** — הפעל
-2. **Authentication → Settings → Authorized domains** — ודא שהדומיין של Hosting מופיע
-3. לבדיקה בסימulator: **Phone numbers for testing** — הוסף מספר + קוד קבוע
+1. **Authentication → Sign-in method → Google** — **Enable** (חובה לפורטל admin)
+2. **Authentication → Sign-in method → Phone** — Enable (לאפליקציית iOS)
+3. **Authentication → Settings → Authorized domains** — ודא שמופיעים:
+   - `israela-2e902.web.app`
+   - `israela-2e902.firebaseapp.com`
+   - `localhost` (לפיתוח)
+4. **functions/.env.israela-2e902** — `OPERATOR_EMAILS=spivakadam1@gmail.com` ואז `firebase deploy --only functions`
+5. לבדיקה בסימulator: **Phone numbers for testing** — הוסף מספר + קוד קבוע
+
+## פתרון בעיות כניסה
+
+| שגיאה | מה לעשות |
+|--------|-----------|
+| `auth/internal-error` | הפעל Google Sign-In ב-Console; נסה Chrome |
+| `auth/operation-not-allowed` | Google Sign-In לא מופעל |
+| `functions/permission-denied` | פרוס functions עם OPERATOR_EMAILS |
+| חוזר למסך כניסה אחרי Google | ודא שהמייל ב-OPERATOR_EMAILS ופרוס functions |
 
 ## אבטחה
 

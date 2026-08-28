@@ -3,34 +3,33 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ישראלה — אישור משתמשים</title>
+  <title>ישראלה — ניהול</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
   <main class="container">
     <header>
       <h1>ישראלה</h1>
-      <p>פורטל מפעיל — אישור תעודות זהות</p>
+      <p>פורטל ניהול</p>
     </header>
 
-    <section id="login-section" class="card">
-      <h2>כניסה מאובטחת</h2>
-      <p>הכניסה זמינה רק לחשבון Google שהוגדר כמפעיל מורשה.</p>
-      <button id="google-login-button" type="button">כניסה עם Google</button>
-      <p id="login-error" class="error hidden"></p>
-    </section>
-
-    <section id="reviews-section" class="hidden">
-      <div class="toolbar">
-        <h2>ממתינים לאישור</h2>
-        <button id="refresh-button" type="button">רענון</button>
-        <button id="logout-button" type="button" class="secondary">יציאה</button>
-      </div>
-      <p id="reviews-status" class="status"></p>
-      <div id="reviews-list"></div>
+    <section class="card">
+      <h2>אימות אוטומטי</h2>
+      <p>
+        אין יותר אישור ידני של תעודות זהות.
+        משתמשים חדשים נרשמים עם אימות <strong>WhatsApp</strong> לטלפון. כתובת מייל נאספת לפרופיל.
+      </p>
+      <p>
+        אין צורך לעלות תמונות מסמך ואין תור אישורים בפורטל זה.
+      </p>
+      <ul>
+        <li><a href="/privacy/">מדיניות פרטיות</a></li>
+        <li><a href="/terms/">תנאי שימוש</a></li>
+        <li><a href="/support/">תמיכה</a></li>
+        <li><a href="https://console.firebase.google.com/project/israela-2e902" rel="noopener">Firebase Console</a></li>
+      </ul>
+      <p class="status">לתמיכה: <a href="mailto:support@israelaapp.com">support@israelaapp.com</a></p>
     </section>
   </main>
-
-  <script type="module" src="/app.js?v=20260708"></script>
 </body>
 </html>

@@ -18,7 +18,7 @@ firebase deploy --only firestore:rules
 echo "→ Storage rules"
 firebase deploy --only storage
 
-echo "→ Cloud Functions (auth, admin, identity review)"
+echo "→ Cloud Functions (auth, registration, WhatsApp OTP)"
 firebase deploy --only functions
 
 echo "→ Admin portal hosting"

@@ -39,38 +39,26 @@ service cloud.firestore {
         'identityReviewedAt',
         'identityReviewedBy',
         'simulatorDemoBypass',
-        'identityImageBase64',
-        'identityImageURL',
-        'identityDocumentSelected',
-        'identitySubmittedAt',
-        'identityImageContentType',
-        'identityImageStorage'
+        'emailVerified',
+        'phoneVerified',
+        'authProvider',
+        'authEmailNormalized',
+        'authPhoneNormalized',
+        'authMethodsPrepared'
       ];
     }
 
     function protectedIdentityFields() {
       return [
-        'authPhoneNormalized',
-        'authEmailNormalized',
         'userId',
-        'phoneVerified'
+        'loginEmail',
+        'loginPhone'
       ];
     }
 
     function ownerCannotChangeProtectedFields() {
       return !request.resource.data.diff(resource.data).affectedKeys()
         .hasAny(protectedApprovalFields().concat(protectedIdentityFields()));
-    }
-
-    function validNewUser() {
-      return request.resource.data.identityVerificationStatus == 'notSubmitted'
-        && request.resource.data.canEnterApplication == false
-        && (
-          request.resource.data.phoneVerified == true
-          || request.resource.data.emailVerified == true
-        )
-        && request.resource.data.userId == request.auth.uid
-        && request.resource.data.identityDocumentSelected == false;
     }
 
     function sosMatchesUserArea() {
@@ -98,7 +86,7 @@ service cloud.firestore {
       allow read: if isOwner(userId)
         || isOperator()
         || (isApprovedUser() && isApprovedPresenceDoc());
-      allow create: if isOwner(userId) && validNewUser();
+      allow create: if false;
       allow update: if isOwner(userId) && ownerCannotChangeProtectedFields();
       allow delete: if false;
 
@@ -154,6 +142,10 @@ service cloud.firestore {
       allow update: if isSignedIn()
         && resource.data.createdByUserId == request.auth.uid;
       allow delete: if false;
+    }
+
+    match /identityUploads/{userId} {
+      allow read, write: if false;
     }
   }
 }

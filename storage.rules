@@ -6,22 +6,28 @@ service firebase.storage {
       return request.auth != null;
     }
 
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
+    function ownsActiveSosAlert(alertId) {
+      return isSignedIn()
+        && firestore.exists(/databases/(default)/documents/sosAlerts/$(alertId))
+        && firestore.get(/databases/(default)/documents/sosAlerts/$(alertId)).data.createdByUserId == request.auth.uid
+        && firestore.get(/databases/(default)/documents/sosAlerts/$(alertId)).data.status == 'active';
     }
 
-    function isOperator() {
-      return isSignedIn() && request.auth.token.operator == true;
+    function canReadSosVideo(alertId) {
+      return isSignedIn()
+        && firestore.exists(/databases/(default)/documents/sosAlerts/$(alertId));
     }
 
-    match /identity/{userId}/{fileName} {
-      allow read: if isOwner(userId) || isOperator();
-      allow write: if isOwner(userId)
-        && fileName.matches('document.jpg')
-        && request.resource.size > 0
-        && request.resource.size < 900 * 1024
-        && request.resource.contentType.matches('image/.*');
-      allow delete: if isOperator();
+    match /sosVideos/{alertId}/{fileName} {
+      allow read: if canReadSosVideo(alertId);
+      allow write: if ownsActiveSosAlert(alertId)
+        && request.resource.size < 40 * 1024 * 1024
+        && request.resource.contentType.matches('video/.*');
+      allow delete: if ownsActiveSosAlert(alertId);
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
     }
   }
 }
