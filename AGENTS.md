@@ -1,200 +1,119 @@
 # AGENTS.md — ישראלה (Israela)
 
-> **קרא קובץ זה לפני כל משימה.**  
-> זהו שלד הידע מהשיחות עם המייסד — מיועד לסוכני Cursor, Terminal, GitHub Copilot וכל AI שעובד על הריפו.
+> **קרא לפני כל משימה** — Cursor, Claude Code, Terminal, GitHub Copilot.
 
 ---
 
 ## 1. מה זה
 
-**Israela** — אפליקציית iOS לישראלים בחו"ל: SOS, מפה (נוכחות ברמת אזור/מדינה), חברים, צ'אט.
+**Israela** — iOS לישראלים בחו"ל: SOS, מפה, חברים, צ'אט.
 
 | פריט | ערך |
 |------|-----|
-| Firebase project | `israela-2e902` |
+| Firebase | `israela-2e902` |
 | Bundle ID | `com.adamspivak.israela` |
-| GitHub | `https://github.com/spivakadam1-netizen/SH-Group` |
-| אתר | `https://israela-2e902.web.app` |
-| תמיכה | `support@israelaapp.com` |
+| GitHub | https://github.com/spivakadam1-netizen/SH-Group |
+| אתר | https://israela-2e902.web.app |
+| תמיכה | support@israelaapp.com |
 | Xcode scheme | `ישראלה` |
 | Team ID | `6G56GX3LA8` |
-| גרסה נוכחית | 1.0 (build 8) |
-| מייסד / מפעיל | Adam — `spivakadam1@gmail.com` |
+| גרסה | 1.0 (build 8) |
+| מייסד | Adam — spivakadam1@gmail.com |
 
 ---
 
 ## 2. מבנה הריפו
 
 ```
-ישראלה-פתח-אותי/
-├── AGENTS.md              ← אתה כאן (handoff לסוכנים)
-├── Israela/               ← כל קוד האפליקציה (Swift, Assets, plist)
-├── IsraelaTests/          ← בדיקות יחידה
-├── Israela.xcodeproj/
-├── functions/             ← Cloud Functions (Node 20)
-├── admin/public/          ← Hosting: תמיכה, privacy, terms, admin
-├── scripts/               ← QA, deploy, validate-auth
-├── architecture/          ← תיעוד ארכיטקטורה
-├── FROZEN_FEATURES.md     ← פיצ'רים שלא נוגעים בלי אישור
-├── DEVELOPMENT_WORKFLOW.md
-└── .cursor/rules/         ← כללי Cursor (חובה)
+Israela/              ← כל קוד Swift + Assets
+IsraelaTests/
+Israela.xcodeproj/
+functions/            ← Cloud Functions
+admin/public/         ← Hosting
+scripts/              ← QA, install-claude-team
+claude-team/          ← 8 סוכנים + memory
+agents/               ← סוכני AI-Company (legacy)
+AGENTS.md             ← אתה כאן
+CLAUDE.md             ← Claude Code auto-load
 ```
-
-**אל ת scatter קבצי Swift בשורש** — הכל תחת `Israela/`.
 
 ---
 
-## 3. מצב נוכחי (עדכון: 2026-08-28)
+## 3. מצב נוכחי (2026-08-28)
 
-### ✅ עובד / מוכן בקוד
-
-- **אימות WhatsApp בלבד** — הרשמה והתחברות; מייל נשמר לפרופיל (לא OTP)
-- **אין העלאת ת.ז.** — אישור אוטומטי אחרי הרשמה (`identityVerificationStatus: approved`)
-- **מפה** — קластרים: עיר → מדינה (שם+מספר בתוך עיגול) → יבשת
-- **QA** — `scripts/qa-checks.sh`, `scripts/validate-auth.sh`, `IsraelaTests`
-- **אבטחה** — הוסר bypass קוד WhatsApp; `scripts/check-secrets.sh`
-- **אתר** — `/support` (מייל בלבד), privacy/terms מעודכנים
-- **Hosting + Functions** — deployed (ראה deploy למטה)
-
-### 🔴 חסום על המייסד (לא קוד)
-
-| # | מה | למה |
-|---|-----|-----|
-| 1 | **Meta Business Verification** | בלי זה אין תבנית OTP WhatsApp בפרודקשן |
-| 2 | **תבנית `israela_verification`** | Authentication, עברית, `{{1}}` = קוד |
-| 3 | **אמצעי תשלום Meta** | חובה ל-WABA |
-| 4 | **TestFlight / App Store** | צילומי מסך + Submit |
-
-### 🟡 ענף Git
-
-- עבודה פעילה: `qa-automation-phase-1`
-- **אל תדחוף ל-`main` בלי אישור מפורש**
-
----
-
-## 4. זרימת אימות (WhatsApp בלבד)
-
-```
-AuthEntryView (Frozen FZ-001)
-    ├── הרשמה → RegistrationView
-    │       טופס (שם, כינוי, מייל, טלפון)
-    │       → PhoneVerificationView (WhatsApp OTP)
-    │       → finalizeRegistration (Cloud Function)
-    │       → כניסה לאפליקציה
-    │
-    └── התחברות → LoginView
-            מייל + טלפון (זיהוי חשבון)
-            → PhoneVerificationView (WhatsApp OTP)
-            → completeLogin
-            → כניסה לאפליקציה
-```
-
-**קבוע:** `AuthValidation.usesWhatsAppOnlyVerification = true`  
-**שרת:** `finalizeRegistration` דורש `phoneNumber` מאומת; מייל נשמר ב-Firestore (לא `emailVerified` OTP).
-
-### קבצים מרכזיים
-
-| אזור | קבצים |
+| נושא | סטטוס |
 |------|--------|
-| UI אימות | `Israela/RegistrationView.swift`, `LoginView.swift`, `PhoneVerificationView.swift` |
-| שירותים | `Israela/PhoneAuthService.swift`, `Israela/UserAccountService.swift` |
-| ניתוב | `Israela/AppLocationManager.swift` (AppRootView) |
-| שרת | `functions/index.js` — `sendPhoneAuthCode`, `verifyPhoneAuthCode`, `finalizeRegistration`, `verifyLoginCredentials` |
+| אימות | **WhatsApp OTP בלבד** (מייל = פרופיל) |
+| אישור משתמש | אוטומטי — בלי ת.ז. |
+| QA | `./scripts/validate-auth.sh`, `IsraelaTests` |
+| WhatsApp production | 🔴 Meta Business Verification |
+| TestFlight | 🟡 ממתין |
 
 ---
 
-## 5. פקודות (Terminal)
+## 4. אימות (WhatsApp בלבד)
+
+```
+הרשמה: טופס → WhatsApp OTP → finalizeRegistration → אפליקציה
+התחברות: מייל+טלפון → WhatsApp OTP → completeLogin
+```
+
+קבצים: `Israela/RegistrationView.swift`, `LoginView.swift`, `PhoneAuthService.swift`, `functions/index.js`
+
+---
+
+## 5. פקודות
 
 ```bash
-# בנייה
-xcodebuild -project Israela.xcodeproj -scheme "ישראלה" \
-  -destination 'generic/platform=iOS' -configuration Release build
-
-# QA מלא
-./scripts/qa-checks.sh
-
-# אימות auth + בדיקות
 ./scripts/validate-auth.sh
-
-# Deploy functions (אחרי שינוי index.js)
-firebase deploy --only functions
-
-# Deploy אתר
-firebase deploy --only hosting
-
-# Deploy rules
-firebase deploy --only firestore:rules
+./scripts/install-claude-team.sh    # התקנת 8 סוכנים ל-Claude Code
+xcodebuild -project Israela.xcodeproj -scheme "ישראלה" build
+firebase deploy --only functions    # רק באישור
 ```
 
-**Secrets (לעולם לא commit):** `functions/.env.israela-2e902`  
-משתנים: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `SMTP_*` (legacy email — לא בשימוש לאימות ראשי)
+---
+
+## 6. כללים
+
+1. קרא `FROZEN_FEATURES.md` לפני עריכה
+2. `DEVELOPMENT_WORKFLOW.md` — 10 שלבים
+3. **לא commit/push/deploy** בלי אישור Adam
+4. Frozen — 4 שלבי אישור לפני שינוי
+5. דווח: קבצים · בדיקות · סיכונים
 
 ---
 
-## 6. כללי עבודה (חובה)
+## 7. שני מערכות סוכנים
 
-1. קרא `FROZEN_FEATURES.md` לפני כל עריכה
-2. עקוב אחר `DEVELOPMENT_WORKFLOW.md` (10 שלבים: הבנה → תוכנית → build → tests → דיווח)
-3. **אל ת commit / push / deploy** בלי בקשה מפורשת מהמייסד
-4. שינוי ב-Frozen — הצג: למה · קבצים · סיכון · **חכה לאישור**
-5. דווח בסוף: **קבצים · בדיקות · סיכונים שנותרו**
-6. אל תטען «סיימתי» בלי build/test מוכח
+### A) צוות Claude Code (8) — `claude-team/`
 
----
+גוניבוט, נהגבוט, מנצחבוט, הכשרבוט, מבקרבוט, מתקןבוט, מעצבבוט, גיבויבוט  
+מקור: `~/Downloads/claude-agent-team-starter` → `./scripts/install-claude-team.sh`
 
-## 7. אינדקס תיעוד
+### B) AI Company (8) — `agents/` + `AI-COMPANY.md`
 
-| קובץ | תוכן |
-|------|------|
-| `PRODUCT_BRIEF.md` | חזון מוצר |
-| `APP_STORE.md` | הגשה לחנות |
-| `TESTFLIGHT_BETA.md` | בטא |
-| `ADMIN_PORTAL.md` | פורטל admin |
-| `architecture/overview.md` | ארכיטקטורה |
-| `architecture/firebase.md` | Firestore, Functions |
-| `architecture/swiftui.md` | Views, routing |
-| `AGENT_STATUS.md` | סטטוס עדכני (עדכן אחרי משימה) |
-| `memory/decisions.md` | החלטות (append only) |
-| `tasks/backlog.md` | תור משימות |
+Manager, Tech Lead, iOS×2, Backend, QA, Code Review, Product  
++ 3 סוכנים עבריים (`sokhen-*`)
 
 ---
 
-## 8. Meta / WhatsApp (Setup)
-
-- **Phone Number ID:** ב-`.env` (לא בריפו)
-- **תבנית:** `israela_verification`, קטגוריה Authentication
-- **אל תשתמש** ב-"Become a Tech Provider"
-- **אל תדביק Access Token בצ'אט** — revoke + regenerate אם דלף
-
----
-
-## 9. Handoff בין סוכנים (GitHub)
-
-אחרי כל משימה משמעותית:
-
-1. עדכן `AGENT_STATUS.md` (מה נעשה · מה חסום · branch)
-2. הוסף שורה ל-`memory/decisions.md` אם יש החלטה חדשה
-3. Commit + push לענף עבודה (רק אם המייסד ביקש)
-4. PR ל-`main` רק אחרי QA ירוק + אישור
-
-**Prompt לסוכן חדש בטרמינל:**
+## 8. Prompt לסוכן חדש
 
 ```
-קרא AGENTS.md, FROZEN_FEATURES.md, DEVELOPMENT_WORKFLOW.md.
+קרא CLAUDE.md + AGENTS.md + claude-team/memory/MEMORY.md.
 עבוד על branch qa-automation-phase-1.
-הרץ ./scripts/validate-auth.sh לפני שאתה מדווח סיום.
+הרץ ./scripts/validate-auth.sh לפני סיום.
+אל תcommit בלי אישור.
 ```
 
 ---
 
-## 10. מה לא לעשות
+## 9. Meta / WhatsApp
 
-- ❌ Dev bypass / קוד OTP קבוע
-- ❌ Refactor של Frozen בלי אישור
-- ❌ Commit של `.env`, build/, secrets
-- ❌ Force push ל-main
-- ❌ שינוי UX של AuthEntryView (FZ-001) בלי unfreeze
+- תבנית: `israela_verification` (Authentication, עברית)
+- חסום: Business Verification + תשלום WABA
+- אל תדביק Access Token בצ'אט
 
 ---
 
-*עודכן: 2026-08-28 — handoff מהשיחות Cursor.*
+*עודכן: 2026-08-28*
